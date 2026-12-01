@@ -2643,7 +2643,7 @@ VIEWS.pessoa=VPessoa;
 /* ================= v13 · VERSÃO DO SISTEMA + LER CONDIÇÕES DE ARQUIVOS ================= */
 const APP_VERSAO="103";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="01/12/2026";
 const NOVIDADES=[
- ["103","01/12","📄 Ficha do cliente e Central do cliente mostram o último contrato ASSINADO: valor fixo por mês, % sobre vendas, horas por mês, valor da hora e vigência. Se ainda não houver contrato assinado, avisa qual está pendente."],
+ ["103","01/12","🧾 O fechamento conta a partir de 01/12 (lives antigas não entram como pendentes). 📄 Ficha do cliente e Central do cliente mostram o último contrato ASSINADO: valor fixo por mês, % sobre vendas, horas por mês, valor da hora e vigência. Se ainda não houver contrato assinado, avisa qual está pendente."],
  ["102","01/12","🧾 Fechamento diário das lives: em Lives › 🧾 Fechamento, cada live que terminou fica pendente até o operador confirmar se aconteceu, o horário real e quais sellers fizeram (entrada, saída, atraso, falta, substituição) e as ocorrências. O painel mostra o que falta fechar (por operador) e as divergências entre o planejado e o feito. As horas confirmadas aparecem na página de cada seller, base para pagamento. O operador também fecha pelo app dele (operador/)."],
  ["101","27/11","Proposta: as páginas tiradas em “✂ Escolher páginas” agora ficam salvas na própria proposta. Valem em qualquer computador, depois de recarregar e no PDF."],
  ["100","25/11","Live: dá para escalar seller e substituta que ainda não tiveram o cadastro aprovado. Elas aparecem com ⏳ e borda tracejada. Assim não precisa mais escrever o nome nas observações."],
@@ -5218,7 +5218,8 @@ const fcAll=s=>[...document.querySelectorAll(s)];
 const FECH_ST={presente:"Presente",atraso:"Chegou atrasada",saiu_cedo:"Saiu mais cedo",faltou:"Faltou",substituta:"Substituiu outra"};
 const fechTem=()=>S.jobs.some(x=>"fechado_em" in x);
 S.fech=S.fech||{st:"pend",dias:14};
-function fechPend(dias){const lim=Date.now()-(dias||14)*864e5,now=Date.now();return S.jobs.filter(j=>!j.fechado_em&&j.status!=="cancelado"&&j.modalidade!=="aluguel"&&new Date(j.fim)<=now&&new Date(j.inicio)>=lim).sort((a,b)=>new Date(a.inicio)-new Date(b.inicio))}
+const FECH_DESDE=new Date("2026-12-01T00:00:00-03:00").getTime();
+function fechPend(dias){const lim=Math.max(FECH_DESDE,Date.now()-(dias||14)*864e5),now=Date.now();return S.jobs.filter(j=>!j.fechado_em&&j.status!=="cancelado"&&j.modalidade!=="aluguel"&&new Date(j.fim)<=now&&new Date(j.inicio)>=lim).sort((a,b)=>new Date(a.inicio)-new Date(b.inicio))}
 function fechFeitas(dias){const lim=Date.now()-(dias||14)*864e5;return S.jobs.filter(j=>j.fechado_em&&j.fechamento&&new Date(j.inicio)>=lim).sort((a,b)=>new Date(b.inicio)-new Date(a.inicio))}
 function fechEscala(j){return [j.principal_id,...(j.clt_ids||[])].filter(Boolean)}
 const fcH=(a,b)=>Math.max(0,(new Date(b)-new Date(a))/36e5);

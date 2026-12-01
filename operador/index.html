@@ -139,7 +139,7 @@ async function carregar(quieto){if(S.carregando)return;S.carregando=true;
   if(error){if(!quieto)toast("Sem conexão: mostrando o que está salvo",true);return}
   S.lives=data||[];try{localStorage.setItem("impl-op-cache",JSON.stringify(S.lives))}catch(_){}
   aplicaFilaLocal();await carregaFech();badge();render()}
-async function carregaFech(){const {data,error}=await db.rpc("imp_fech_pendentes",{p_dias:14});if(error){S.fech=[];return}S.fech=(data&&data.lives)||[];S.fsel=(data&&data.sellers)||[]}
+async function carregaFech(){const {data,error}=await db.rpc("imp_fech_pendentes",{p_dias:14});if(error){S.fech=[];return}S.fech=((data&&data.lives)||[]).filter(l=>new Date(l.inicio)>=new Date("2026-12-01T00:00:00-03:00"));S.fsel=(data&&data.sellers)||[]}
 function aplicaFilaLocal(){lerFila().forEach(f=>{const l=S.lives.find(x=>String(x.id)===String(f.job));if(!l)return;l.marcas=(l.marcas||[]).filter(m=>m.item!==f.item);if(f.estado!=="limpar")l.marcas.push({item:f.item,estado:f.estado,valor:f.valor,nota:f.nota,por:S.me&&S.me.nome,em:f.em,local:true})});S.pend=lerFila().length}
 function badge(){const n=S.lives.filter(l=>l.meu&&!l.pronto_em&&minAte(l.inicio)<=60*5).length+fechMeus().length;try{n?navigator.setAppBadge&&navigator.setAppBadge(n):navigator.clearAppBadge&&navigator.clearAppBadge()}catch(_){}}
 
