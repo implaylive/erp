@@ -2641,8 +2641,9 @@ document.addEventListener("drop",async e=>{const d=e.target.closest&&e.target.cl
 
 VIEWS.pessoa=VPessoa;
 /* ================= v13 · VERSÃO DO SISTEMA + LER CONDIÇÕES DE ARQUIVOS ================= */
-const APP_VERSAO="105";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="01/12/2026";
+const APP_VERSAO="106";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="01/12/2026";
 const NOVIDADES=[
+ ["106","01/12","⚡ ERP abre mais rápido: as consultas ao banco agora saem todas ao mesmo tempo, em vez de uma depois da outra."],
  ["105","01/12","🔗 Casting e Fornecedores (grupo Base IMPlay no menu): abrem o Base já logado, com um ingresso que vale 2 minutos. Nenhuma chave do sistema sai do ERP. 🤖 Robô do Discord: em Equipe › Robô, ligue o Discord de cada pessoa; o robô só consulta (lives do dia, uma live, pendências, escala) e registra quem pediu cada comando."],
  ["104","01/12","⚡ ERP mais rápido para abrir: o texto completo dos contratos (3 MB) não é mais baixado ao entrar, só quando alguém abre um contrato."],
  ["103","01/12","🧾 O fechamento conta a partir de 01/12 (lives antigas não entram como pendentes). 📄 Ficha do cliente e Central do cliente mostram o último contrato ASSINADO: valor fixo por mês, % sobre vendas, horas por mês, valor da hora e vigência. Se ainda não houver contrato assinado, avisa qual está pendente."],
@@ -5340,6 +5341,15 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act]");if(
   if(act==="tab"&&BASE_DEST[a.dataset.v]){e.preventDefault();e.stopImmediatePropagation();baseAbrir(a.dataset.v);return}
   if(act==="roboAbrir"){e.preventDefault();e.stopImmediatePropagation();roboAbrir();return}
   if(act==="roboSalvar"){e.preventDefault();e.stopImmediatePropagation();roboSalvar();return}},true);
+/* ===== v106 · ERP mais rápido: as consultas de abertura saem todas juntas (antes: 13 ondas em fila, ~5 s) ===== */
+const PF_KEY="imp_pf_urls_v1";let PF=null;const _fetch106=window.fetch.bind(window);
+window.fetch=function(u,o){const url=typeof u==="string"?u:(u&&u.url)||String(u);const get=!o||!o.method||o.method==="GET";
+  if(PF&&get&&PF.map.has(url)){const p=PF.map.get(url);PF.map.delete(url);PF.seen.push(url);return p.then(r=>r&&r.ok?r:_fetch106(u,o))}
+  if(PF&&get&&url.startsWith(SB_URL+"/rest/v1/"))PF.seen.push(url);return _fetch106(u,o)};
+const _loadAll106=loadAll;loadAll=async function(){const seen=[];PF={map:new Map(),seen};
+  try{const s=(await db.auth.getSession()).data.session;if(s&&!S.demo){const h={apikey:SB_KEY,Authorization:"Bearer "+s.access_token};
+    JSON.parse(localStorage.getItem(PF_KEY)||"[]").forEach(u=>PF.map.set(u,_fetch106(u,{headers:h}).catch(()=>null)))}}catch(_){}
+  try{return await _loadAll106.apply(this,arguments)}finally{PF=null;try{localStorage.setItem(PF_KEY,JSON.stringify([...new Set(seen)].slice(0,60)))}catch(_){}}};
 if(!orcPreviewBoot())boot();
 </script>
 <script>
