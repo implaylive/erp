@@ -2641,8 +2641,9 @@ document.addEventListener("drop",async e=>{const d=e.target.closest&&e.target.cl
 
 VIEWS.pessoa=VPessoa;
 /* ================= v13 · VERSÃO DO SISTEMA + LER CONDIÇÕES DE ARQUIVOS ================= */
-const APP_VERSAO="101";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="25/11/2026";
+const APP_VERSAO="102";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="01/12/2026";
 const NOVIDADES=[
+ ["102","01/12","🧾 Fechamento diário das lives: em Lives › 🧾 Fechamento, cada live que terminou fica pendente até o operador confirmar se aconteceu, o horário real e quais sellers fizeram (entrada, saída, atraso, falta, substituição) e as ocorrências. O painel mostra o que falta fechar (por operador) e as divergências entre o planejado e o feito. As horas confirmadas aparecem na página de cada seller, base para pagamento. O operador também fecha pelo app dele (operador/)."],
  ["101","27/11","Proposta: as páginas tiradas em “✂ Escolher páginas” agora ficam salvas na própria proposta. Valem em qualquer computador, depois de recarregar e no PDF."],
  ["100","25/11","Live: dá para escalar seller e substituta que ainda não tiveram o cadastro aprovado. Elas aparecem com ⏳ e borda tracejada. Assim não precisa mais escrever o nome nas observações."],
  ["99","25/11","📱 Check-in pré-live do operador: app novo (operador/) com checklist de 15 itens da live, fotos de prova, avisos 45 min antes e alerta à coordenação se atrasar. Em Lives › Checklist do dia você acompanha cada live, escolhe quem é avisado e edita os itens do cliente (a IA sugere pelo briefing). 📣 Orientações do cliente: cole a conversa do grupo do WhatsApp e a IA separa cupom, sorteio, flash sale, overlay e avisos (você revisa e salva; pode anexar as imagens de overlay). O operador lê no app e a conferência reabre, com aviso, se o cliente combinar algo novo."],
@@ -5211,6 +5212,88 @@ const _render98=render;render=function(){const r=_render98.apply(this,arguments)
   document.querySelectorAll("#main .stage").forEach(m=>{const h=m.querySelector(".h");if(!h||!/Contratos ativos/i.test(h.textContent))return;const n=m.querySelector(".n");if(n)n.innerHTML=`${a.n}<small>${a.fixo?brl(a.fixo)+"/mês":"assinados"}</small>`;m.dataset.act="goCentral"});
  }catch(e){console.warn(e)}return r};
 document.addEventListener("click",e=>{const a=e.target.closest('[data-act="goCentral"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();S.tab="central";S.cenCli=null;S.cenTodas=false;render();window.scrollTo(0,0)},true);
+const fcAll=s=>[...document.querySelectorAll(s)];
+/* ===== v102 · Fechamento diário das lives ===== */
+const FECH_ST={presente:"Presente",atraso:"Chegou atrasada",saiu_cedo:"Saiu mais cedo",faltou:"Faltou",substituta:"Substituiu outra"};
+const fechTem=()=>S.jobs.some(x=>"fechado_em" in x);
+S.fech=S.fech||{st:"pend",dias:14};
+function fechPend(dias){const lim=Date.now()-(dias||14)*864e5,now=Date.now();return S.jobs.filter(j=>!j.fechado_em&&j.status!=="cancelado"&&j.modalidade!=="aluguel"&&new Date(j.fim)<=now&&new Date(j.inicio)>=lim).sort((a,b)=>new Date(a.inicio)-new Date(b.inicio))}
+function fechFeitas(dias){const lim=Date.now()-(dias||14)*864e5;return S.jobs.filter(j=>j.fechado_em&&j.fechamento&&new Date(j.inicio)>=lim).sort((a,b)=>new Date(b.inicio)-new Date(a.inicio))}
+function fechEscala(j){return [j.principal_id,...(j.clt_ids||[])].filter(Boolean)}
+const fcH=(a,b)=>Math.max(0,(new Date(b)-new Date(a))/36e5);
+function fechDiverg(j){const f=j.fechamento;if(!f)return[];const o=[];if(!f.realizada)return[`não aconteceu: ${f.motivo||""}`];
+  const pi=fcH(f.inicio,f.fim),pp=fcH(j.inicio,j.fim);if(Math.abs(pi-pp)>=0.25)o.push(`${nf(pi,1)}h em vez de ${nf(pp,1)}h`);
+  const at=(new Date(f.inicio)-new Date(j.inicio))/6e4;if(at>=10)o.push(`começou ${Math.round(at)} min depois`);
+  (f.sellers||[]).forEach(s=>{if(s.status&&s.status!=="presente")o.push(`${String(s.nome||"").split(" ")[0]}: ${(FECH_ST[s.status]||s.status).toLowerCase()}`)});
+  if(fechEscala(j).some(id=>!(f.sellers||[]).some(s=>s.id===id)))o.push("seller escalada não apareceu");
+  if(f.ocorrencias)o.push("tem ocorrência");return o}
+const fcHM=iso=>iso?new Date(iso).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}):"";
+function fcDT(base,t){const [h,m]=String(t||"").split(":").map(Number);const d=new Date(base);d.setHours(h||0,m||0,0,0);return d}
+function fechSellerOpts(sel){const L=S.membros.filter(m=>(m.papel==="seller"||m.vinculo==="clt")&&m.status!=="excluido").sort((a,b)=>String(a.nome).localeCompare(String(b.nome)));
+  return `<option value="">— escolha —</option>`+L.map(m=>`<option value="${m.id}" ${m.id===sel?"selected":""}>${esc(m.nome)}${m.status!=="ativo"?" ("+m.status+")":""}</option>`).join("")}
+function fechLinha(s,ini,fim){s=s||{};return `<div class="fcs" style="border:1px solid var(--linha);border-radius:12px;padding:10px;margin-bottom:8px">
+  <div class="row" style="gap:6px;flex-wrap:wrap"><select data-f="id" style="flex:2;min-width:160px">${fechSellerOpts(s.id)}</select>
+  <select data-f="status" style="flex:1;min-width:130px">${Object.entries(FECH_ST).map(([k,v])=>`<option value="${k}" ${k===(s.status||"presente")?"selected":""}>${v}</option>`).join("")}</select></div>
+  <div class="row" style="gap:6px;margin-top:6px;align-items:center;flex-wrap:wrap"><span class="small muted">Entrou</span><input type="time" data-f="entrada" value="${fcHM(s.entrada||ini)}" style="width:110px"><span class="small muted">Saiu</span><input type="time" data-f="saida" value="${fcHM(s.saida||fim)}" style="width:110px">
+  <input data-f="obs" placeholder="Obs. (ex.: substituiu a Ana)" value="${esc(s.obs||"")}" style="flex:1;min-width:140px"><button type="button" class="btn sm d" data-act="fechTira">✕</button></div>
+  ${s.escalada?`<div class="small muted" style="margin-top:4px">Escalada na agenda</div>`:""}</div>`}
+function openFech(id){const j=S.jobs.find(x=>x.id===id);if(!j)return;if(!fechTem())return toast("Falta rodar o SQL do fechamento (sql/implay_fechamento.sql)",true);
+  const f=j.fechamento||{};const ini=f.inicio||j.inicio_real||j.inicio,fim=f.fim||j.fim_real||j.fim;const real=f.realizada!==false;
+  const linhas=(f.sellers&&f.sellers.length?f.sellers:fechEscala(j).map(x=>({id:x,escalada:true,status:"presente"}))).map(s=>fechLinha(s,ini,fim)).join("");
+  openSheet(`<h3>🧾 Fechamento · ${esc(j.marca||cliNome(j.cliente_id)||"Live")}</h3>
+  <div class="hint">${jn(j.numero)} · ${dCurta(j.inicio)} · previsto ${fcHM(j.inicio)}–${fcHM(j.fim)}${j.operador_id?" · 🛠️ "+esc(nome(j.operador_id)):""}${j.fechado_em?` · <b>fechada por ${esc(f.por_nome||"")} em ${new Date(j.fechado_em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</b>`:""}</div>
+  <form id="fcF" data-id="${id}"><div class="fld"><label>A live aconteceu?</label><div class="pchips"><button type="button" class="pch ${real?"on":""}" data-act="fechReal" data-v="1">✅ Sim</button><button type="button" class="pch ${real?"":"on"}" data-act="fechReal" data-v="0">❌ Não</button></div><input type="hidden" name="realizada" value="${real?1:0}"></div>
+  <div class="fld fcNao" ${real?"hidden":""}><label>Por que não aconteceu?</label><textarea name="motivo" rows="2">${esc(f.motivo||"")}</textarea></div>
+  <div class="fcSim" ${real?"":"hidden"}><div class="fld"><label>Horário real</label><div class="row" style="gap:6px;align-items:center"><span class="small muted">Começou</span><input type="time" name="ini" value="${fcHM(ini)}" style="width:120px"><span class="small muted">Terminou</span><input type="time" name="fim" value="${fcHM(fim)}" style="width:120px"><span class="small muted" id="fcHr"></span></div></div>
+  <div class="fld"><label>Sellers que fizeram a live</label><div id="fcS">${linhas}</div><button type="button" class="btn sm" data-act="fechMais">+ Seller (substituta ou extra)</button></div></div>
+  <div class="fld"><label>Ocorrências (atrasos, problemas, justificativas)</label><textarea name="ocorrencias" rows="3" placeholder="Opcional">${esc(f.ocorrencias||"")}</textarea></div>
+  <div class="acts"><button type="button" class="btn p" data-act="fechSalvar">Salvar fechamento</button><button type="button" class="btn" data-act="fechar">Fechar</button>${j.fechado_em&&isSocio()?`<button type="button" class="btn d" data-act="fechReabrir" data-id="${id}">Reabrir</button>`:""}</div></form>`);fechHr()}
+function fechHr(){const F=$("#fcF");if(!F||!$("#fcHr"))return;const j=S.jobs.find(x=>x.id===F.dataset.id);let a=fcDT(j.inicio,F.ini.value),b=fcDT(j.inicio,F.fim.value);if(b<=a)b=new Date(b.getTime()+864e5);$("#fcHr").textContent="= "+nf(fcH(a,b),2).replace(",00","")+" h"}
+async function fechSalvar(){const F=$("#fcF");const id=F.dataset.id;const j=S.jobs.find(x=>x.id===id);const real=F.realizada.value==="1";
+  const d={realizada:real,motivo:real?null:F.motivo.value.trim(),ocorrencias:F.ocorrencias.value.trim()||null,sellers:[]};
+  if(!real&&!d.motivo)return toast("Conte por que a live não aconteceu",true);
+  if(real){if(!F.ini.value||!F.fim.value)return toast("Preencha o horário real",true);let a=fcDT(j.inicio,F.ini.value),b=fcDT(j.inicio,F.fim.value);if(b<=a)b=new Date(b.getTime()+864e5);d.inicio=a.toISOString();d.fim=b.toISOString();d.horas=Math.round(fcH(a,b)*100)/100;
+    const esc0=fechEscala(j);let erro="";
+    fcAll("#fcS .fcs").forEach(el=>{const g=k=>el.querySelector(`[data-f=${k}]`).value;const sid=g("id");if(!sid){erro="Escolha a seller em todas as linhas (ou apague a linha vazia)";return}
+      const st=g("status");let e=null,s=null,h=0;if(st!=="faltou"){e=fcDT(a,g("entrada"));s=fcDT(a,g("saida"));if(e<a&&(a-e)>6*36e5)e=new Date(e.getTime()+864e5);if(s<=e)s=new Date(s.getTime()+864e5);h=Math.round(fcH(e,s)*100)/100}
+      d.sellers.push({id:sid,nome:nome(sid),escalada:esc0.includes(sid),status:st,entrada:e&&e.toISOString(),saida:s&&s.toISOString(),horas:h,obs:g("obs").trim()||null})});
+    if(erro)return toast(erro,true);if(!d.sellers.some(s=>s.status!=="faltou"))return toast("Diga qual seller fez a live",true)}
+  await run(db.rpc("imp_fech_salvar",{p_job:String(id),p_dados:d}),"Fechamento salvo ✅");closeSheet();await refresh()}
+function fechPesHtml(mid){const R=rangeOf(S.pesPer||"tudo");const L=S.jobs.filter(j=>j.fechamento&&j.fechamento.realizada&&inR(j.inicio,R)).map(j=>({j,s:(j.fechamento.sellers||[]).find(x=>x.id===mid)})).filter(x=>x.s).sort((a,b)=>new Date(b.j.inicio)-new Date(a.j.inicio));
+  if(!L.length)return "";const h=L.reduce((t,x)=>t+(Number(x.s.horas)||0),0),fal=L.filter(x=>x.s.status==="faltou").length,atr=L.filter(x=>x.s.status==="atraso").length;
+  return `<div class="sec"><h2>🧾 Horas confirmadas no fechamento</h2><span class="muted small">${nf(h,1)} h · ${L.length-fal} lives${fal?` · ${fal} falta${fal>1?"s":""}`:""}${atr?` · ${atr} atraso${atr>1?"s":""}`:""}</span></div>`+
+  tbl([["Live"],["Data"],["Situação"],["Entrou"],["Saiu"],["Horas","r"],["Obs."]],L.map(({j,s})=>`<tr data-act="fechAbrir" data-id="${j.id}"><td class="m0"><div class="t">${esc(j.marca||"Live")}</div><div class="s">${jn(j.numero)}${s.escalada?"":" · não estava escalada"}</div></td><td data-l="Data">${dCurta(j.inicio)}</td><td data-l="Situação"><span class="tag ${s.status==="presente"?"o":s.status==="faltou"?"x":"w"}">${FECH_ST[s.status]||s.status}</span></td><td data-l="Entrou">${fcHM(s.entrada)||"—"}</td><td data-l="Saiu">${fcHM(s.saida)||"—"}</td><td data-l="Horas" class="r">${nf(s.horas||0,1)}</td><td data-l="Obs.">${esc(s.obs||"")}</td></tr>`),"")}
+function fechView(){if(!fechTem())return `<div class="warnbox">Para usar o fechamento, rode no Supabase o arquivo <b>sql/implay_fechamento.sql</b>.</div>`;
+  const F=S.fech,pend=fechPend(F.dias),feitas=fechFeitas(F.dias),div=feitas.filter(j=>fechDiverg(j).length);
+  const hReal=feitas.filter(j=>j.fechamento.realizada).reduce((t,j)=>t+(Number(j.fechamento.horas)||0),0),hPrev=feitas.filter(j=>j.fechamento.realizada).reduce((t,j)=>t+fcH(j.inicio,j.fim),0);
+  const k=`<div class="grid kpis" style="margin-bottom:12px"><div class="card kpi" ${pend.length?'style="background:#3a1016;border-color:#5c1d27"':""}><div class="l">Sem fechamento</div><div class="n">${pend.length}</div></div><div class="card kpi"><div class="l">Fechadas</div><div class="n">${feitas.length}</div></div><div class="card kpi"><div class="l">Com divergência</div><div class="n">${div.length}</div></div><div class="card kpi"><div class="l">Horas feitas × previstas</div><div class="n">${nf(hReal,1)} / ${nf(hPrev,1)}</div></div></div>`;
+  const ch=`<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px"><div class="chips" style="margin:0">${[["pend","Pendentes",pend.length],["feitas","Fechadas",feitas.length],["div","Divergências",div.length]].map(([v,t,n])=>`<button data-act="fechSt" data-v="${v}" class="${F.st===v?"on":""}">${t} <span class="muted">${n}</span></button>`).join("")}</div><div class="chips" style="margin:0">${[7,14,30,60].map(d=>`<button data-act="fechDias" data-v="${d}" class="${F.dias===d?"on":""}">${d} dias</button>`).join("")}</div></div>`;
+  let body;
+  if(F.st==="pend"){const g={};pend.forEach(j=>{const k2=j.operador_id||"";(g[k2]=g[k2]||[]).push(j)});
+    body=pend.length?Object.entries(g).map(([op,js])=>`<div class="panel" style="margin-bottom:10px"><h3>${op?"🛠️ "+esc(nome(op)):"⚠ Sem operador na live"} · ${js.length}</h3>${js.map(j=>`<div class="pend" data-act="fechAbrir" data-id="${j.id}"><span><b style="font-family:Inter,sans-serif;font-size:12.5px">${esc(j.marca||cliNome(j.cliente_id)||"Live")}</b> · ${dCurta(j.inicio)} ${fcHM(j.inicio)}–${fcHM(j.fim)} · ${esc(fechEscala(j).map(nome).join(", ")||"sem seller")}</span><button class="btn p sm" data-act="fechAbrir" data-id="${j.id}">Fechar</button></div>`).join("")}</div>`).join(""):`<div class="okbox">Tudo fechado nos últimos ${F.dias} dias ✅</div>`}
+  else{const L=F.st==="div"?div:feitas;body=tbl([["Live"],["Data"],["Horário real"],["Sellers"],["Fechou"],["Divergências"]],L.map(j=>{const f=j.fechamento,dv=fechDiverg(j);return `<tr data-act="fechAbrir" data-id="${j.id}"><td class="m0"><div class="t">${esc(j.marca||"Live")}</div><div class="s">${jn(j.numero)}</div></td><td data-l="Data">${dCurta(j.inicio)}</td><td data-l="Horário real">${f.realizada?`${fcHM(f.inicio)}–${fcHM(f.fim)} · ${nf(f.horas||0,1)}h`:`<span class="tag x">não aconteceu</span>`}</td><td data-l="Sellers">${(f.sellers||[]).map(s=>`<div>${esc(s.nome||"")} <span class="muted small">${s.status==="presente"?nf(s.horas||0,1)+"h":(FECH_ST[s.status]||"").toLowerCase()}</span></div>`).join("")||"—"}</td><td data-l="Fechou"><div>${esc(f.por_nome||"")}</div><div class="s">${new Date(j.fechado_em).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</div></td><td data-l="Divergências">${dv.length?dv.map(x=>`<span class="tag w">${esc(x)}</span>`).join(" "):`<span class="tag o">ok</span>`}</td></tr>`}),"Nada aqui no período.")}
+  return k+ch+body}
+const _vJobs102=VIEWS.jobs;VIEWS.jobs=()=>{const n=fechTem()?fechPend(14).length:0;const pill=on=>`<button data-act="liveModo" data-v="fech" class="${on?"on":""}">🧾 Fechamento${n?` <span class="tag ${on?"":"x"}" style="margin-left:4px">${n}</span>`:""}</button>`;
+  if(S.liveModo!=="fech")return _vJobs102().replace(/(<button data-act="liveModo" data-v="gestao")/,pill(false)+"$1");
+  S.liveModo="cal";let h;try{h=_vJobs102()}finally{S.liveModo="fech"}
+  const m=h.match(/<div class="pills"[^>]*>[\s\S]*?<\/div>/);if(!m)return fechView();
+  const pills=m[0].replace(/ class="on"/g,"").replace(/class="([^"]*)\bon\b([^"]*)"/g,'class="$1$2"').replace(/(<button data-act="liveModo" data-v="gestao")/,pill(true)+"$1");
+  return h.slice(0,m.index)+pills+fechView()};
+const _pend102=pendencias;pendencias=function(){const o=_pend102();if(isSocio()&&fechTem()){const p=fechPend(7);if(p.length)o.push({t:`${p.length} ${p.length===1?"live sem fechamento":"lives sem fechamento"} (operador não confirmou)`,v:"",act:"fechIr",a:""})}return o};
+const _vPes102=VIEWS.pessoa;VIEWS.pessoa=()=>{const h=_vPes102();try{return h+fechPesHtml(S.pessoa)}catch(e){console.warn(e);return h}};
+const _resumo102=openJobResumo;openJobResumo=function(id){_resumo102.apply(this,arguments);const j=S.jobs.find(x=>x.id===id);const box=$("#sheetIn .jres");if(!j||!box||!fechTem())return;
+  if(j.fechado_em&&j.fechamento){const f=j.fechamento,dv=fechDiverg(j);box.insertAdjacentHTML("afterend",`<div class="okbox" style="margin-top:8px">🧾 <b>Fechada</b> por ${esc(f.por_nome||"")}: ${f.realizada?`${fcHM(f.inicio)}–${fcHM(f.fim)} (${nf(f.horas||0,1)}h) · ${(f.sellers||[]).map(s=>esc(String(s.nome||"").split(" ")[0])+(s.status!=="presente"?" ("+(FECH_ST[s.status]||"").toLowerCase()+")":"")).join(", ")}`:"não aconteceu · "+esc(f.motivo||"")}${dv.length?`<div class="small" style="margin-top:4px">⚠ ${esc(dv.join(" · "))}</div>`:""} <button type="button" class="btn sm" data-act="fechAbrir" data-id="${id}">Ver</button></div>`)}
+  else if(new Date(j.fim)<=new Date()&&j.status!=="cancelado")box.insertAdjacentHTML("afterend",`<div class="warnbox" style="margin-top:8px">🧾 Live ainda sem fechamento. <button type="button" class="btn p sm" data-act="fechAbrir" data-id="${id}">Fechar a live</button></div>`)};
+document.addEventListener("click",e=>{const a=e.target.closest("[data-act]");if(!a)return;const act=a.dataset.act;if(!act.startsWith("fech")||act==="fechar")return;e.preventDefault();e.stopImmediatePropagation();
+  if(act==="fechAbrir")openFech(a.dataset.id);
+  else if(act==="fechSt"){S.fech.st=a.dataset.v;render()}else if(act==="fechDias"){S.fech.dias=Number(a.dataset.v);render()}
+  else if(act==="fechIr"){S.tab="jobs";S.liveModo="fech";S.fech.st="pend";render();window.scrollTo(0,0)}
+  else if(act==="fechReal"){const F=$("#fcF");F.realizada.value=a.dataset.v;fcAll("#fcF [data-act=fechReal]").forEach(b=>b.classList.toggle("on",b===a));$(".fcSim",F).hidden=a.dataset.v!=="1";$(".fcNao",F).hidden=a.dataset.v==="1"}
+  else if(act==="fechMais"){const F=$("#fcF"),j=S.jobs.find(x=>x.id===F.dataset.id);$("#fcS").insertAdjacentHTML("beforeend",fechLinha({status:"substituta"},fcDT(j.inicio,F.ini.value),fcDT(j.inicio,F.fim.value)))}
+  else if(act==="fechTira")a.closest(".fcs").remove();
+  else if(act==="fechSalvar")fechSalvar().catch(()=>{});
+  else if(act==="fechReabrir"){if(confirm("Reabrir esta live? Ela volta para os pendentes."))run(db.rpc("imp_fech_reabrir",{p_job:String(a.dataset.id)}),"Reaberta").then(()=>{closeSheet();refresh()}).catch(()=>{})}},true);
+document.addEventListener("input",e=>{if(e.target.closest("#fcF")&&["ini","fim"].includes(e.target.name))fechHr()});
 if(!orcPreviewBoot())boot();
 </script>
 <script>

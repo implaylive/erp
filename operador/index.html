@@ -98,6 +98,7 @@ h1,h2,h3{font-family:var(--fh);margin:0;letter-spacing:-.01em}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:40;background:var(--chalk);color:#000;font-weight:800;border-radius:16px;padding:14px 16px;text-align:center}
 .toast.bad{background:var(--bad);color:#2a0007}
 .fila{position:fixed;top:0;left:0;right:0;z-index:30;background:var(--warn);color:#2b1c00;font-weight:800;font-size:13px;text-align:center;padding:calc(6px + env(safe-area-inset-top)) 10px 6px}
+.fc-s{border:1px solid var(--linha);border-radius:14px;padding:10px;margin-top:8px;background:var(--card)}.fc-s select,.fld select{width:100%;background:var(--card);border:1px solid var(--linha);border-radius:12px;padding:11px;min-height:46px;font-size:16px}.fc-r{display:flex;gap:6px;margin-top:6px;align-items:center}.fc-r input{flex:1;min-width:0;min-height:44px;padding:8px;border-radius:12px;background:var(--card2);border:1px solid var(--linha);font-size:16px}.fc-ban{display:block;width:100%;text-align:left;background:#3a1016;border:1px solid #5d1a24;color:#ffb3bd;border-radius:16px;padding:12px 14px;font-weight:800;margin-bottom:12px;cursor:pointer}
 details.card summary{font-weight:800;cursor:pointer;min-height:28px}
 </style>
 </head>
@@ -111,7 +112,7 @@ const VAPID_PUBLIC="";
 const db=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"implay-op-auth"}});
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const S={me:null,lives:[],aba:"hoje",live:null,tela:"home",fotoCache:{},pend:0,carregando:false};
+const S={fech:[],fsel:[],me:null,lives:[],aba:"hoje",live:null,tela:"home",fotoCache:{},pend:0,carregando:false};
 const FILA_K="impl-op-fila";
 const lerFila=()=>{try{return JSON.parse(localStorage.getItem(FILA_K)||"[]")}catch(_){return[]}};
 const salvaFila=f=>{try{localStorage.setItem(FILA_K,JSON.stringify(f))}catch(_){}};
@@ -137,9 +138,10 @@ async function carregar(quieto){if(S.carregando)return;S.carregando=true;
   const {data,error}=await db.rpc("imp_op_lives",{p_dias:2});S.carregando=false;
   if(error){if(!quieto)toast("Sem conexão: mostrando o que está salvo",true);return}
   S.lives=data||[];try{localStorage.setItem("impl-op-cache",JSON.stringify(S.lives))}catch(_){}
-  aplicaFilaLocal();badge();render()}
+  aplicaFilaLocal();await carregaFech();badge();render()}
+async function carregaFech(){const {data,error}=await db.rpc("imp_fech_pendentes",{p_dias:14});if(error){S.fech=[];return}S.fech=(data&&data.lives)||[];S.fsel=(data&&data.sellers)||[]}
 function aplicaFilaLocal(){lerFila().forEach(f=>{const l=S.lives.find(x=>String(x.id)===String(f.job));if(!l)return;l.marcas=(l.marcas||[]).filter(m=>m.item!==f.item);if(f.estado!=="limpar")l.marcas.push({item:f.item,estado:f.estado,valor:f.valor,nota:f.nota,por:S.me&&S.me.nome,em:f.em,local:true})});S.pend=lerFila().length}
-function badge(){const n=S.lives.filter(l=>l.meu&&!l.pronto_em&&minAte(l.inicio)<=60*5).length;try{n?navigator.setAppBadge&&navigator.setAppBadge(n):navigator.clearAppBadge&&navigator.clearAppBadge()}catch(_){}}
+function badge(){const n=S.lives.filter(l=>l.meu&&!l.pronto_em&&minAte(l.inicio)<=60*5).length+fechMeus().length;try{n?navigator.setAppBadge&&navigator.setAppBadge(n):navigator.clearAppBadge&&navigator.clearAppBadge()}catch(_){}}
 
 /* ---------- marcar (com fila se estiver sem sinal) ---------- */
 async function enviar(f){const {data,error}=await db.rpc("imp_op_marcar",{p_job:String(f.job),p_item:f.item,p_estado:f.estado,p_valor:f.valor||null,p_nota:f.nota||null,p_foto:f.foto||null});
@@ -189,6 +191,7 @@ function render(){const A=$("#app");
   const fila=S.pend?`<div class="fila">⏳ ${S.pend} marcação(ões) ainda não enviada(s) — sem sinal</div>`:"";
   const l=S.tela==="live"?S.lives.find(x=>String(x.id)===String(S.live)):null;
   if(S.tela==="live"&&!l){S.tela="home"}
+  if(S.tela==="fech"){const fl=S.fech.find(x=>String(x.id)===String(S.live));if(fl){A.innerHTML=fila+fechHtml(fl);return}S.tela="home"}
   A.innerHTML=fila+(S.tela==="live"&&l?liveHtml(l):homeHtml());carregaImgs()}
 function loginHtml(){return`<div class="wrap"><div class="top"><div class="logo">IMPlay</div><div class="eyebrow">operador</div></div>
  <h1 style="font-size:30px;margin:18px 0 6px">Check-in da live</h1><p class="muted">Entre com o mesmo e-mail e senha do ERP.</p>
@@ -198,15 +201,16 @@ function loginHtml(){return`<div class="wrap"><div class="top"><div class="logo"
 function homeHtml(){
   const coord=S.me.coord;const hoje=ymd(new Date()),amanha=ymd(new Date(Date.now()+864e5));
   let L=S.lives.filter(l=>S.aba==="coord"?true:l.meu);
+  if(S.aba==="fech")return fechListaHtml();
   if(S.aba==="hoje")L=L.filter(l=>ymd(l.inicio)<=hoje);else if(S.aba==="amanha")L=L.filter(l=>ymd(l.inicio)===amanha);
-  const abas=`<div class="tabs"><button data-a="aba" data-v="hoje" class="${S.aba==="hoje"?"on":""}">Hoje</button><button data-a="aba" data-v="amanha" class="${S.aba==="amanha"?"on":""}">Amanhã</button>${coord?`<button data-a="aba" data-v="coord" class="${S.aba==="coord"?"on":""}">Coordenação</button>`:""}</div>`;
+  const abas=`<div class="tabs"><button data-a="aba" data-v="hoje" class="${S.aba==="hoje"?"on":""}">Hoje</button><button data-a="aba" data-v="amanha" class="${S.aba==="amanha"?"on":""}">Amanhã</button>${coord?`<button data-a="aba" data-v="coord" class="${S.aba==="coord"?"on":""}">Coordenação</button>`:""}<button data-a="aba" data-v="fech" class="${S.aba==="fech"?"on":""}">Fechar${fechMeus().length?" ("+fechMeus().length+")":""}</button></div>`;
   const cards=L.map(l=>{const p=prog(l),st=status(l),m=minAte(l.inicio),pc=p.total?Math.round(p.ok/p.total*100):0;
    return`<button class="card lv" data-a="abrir" data-v="${esc(l.id)}"><div class="hd"><div><div class="mk">${esc(l.marca||"Live")}</div><div class="qd">${diaLabel(l.inicio)} · ${hm(l.inicio)}${l.plataforma?" · "+esc(l.plataforma):""}</div></div><span class="chip ${st.k}">${esc(st.t)}</span></div>
    <div class="small muted" style="margin-top:6px">${S.aba==="coord"?(l.operador?"🎛 "+esc(l.operador):"<b style='color:var(--bad)'>Sem operador</b>")+" · ":""}${l.seller?"Seller: "+esc(l.seller):"Sem seller"}</div>
    <div class="bar ${cor(l)}"><i style="width:${pc}%"></i></div>
    <div class="cnt">${p.ok}/${p.total} <small>${l.pronto_em?"conferido":m>0?(m>=60?"começa em "+Math.floor(Math.round(m)/60)+"h"+String(Math.round(m)%60).padStart(2,"0"):"começa em "+Math.round(m)+" min"):"em andamento"}</small></div></button>`}).join("");
   return`<div class="wrap"><div class="top"><div class="logo">IMPlay</div><div class="who">${esc(String(S.me.nome).split(" ")[0])}<br><a href="#" data-a="sair" style="color:var(--cinza)">sair</a></div></div>
-   ${avisoPush()}${abas}${cards||`<div class="empty">${S.aba==="coord"?"Nenhuma live nesta janela.":"Nenhuma live sua "+(S.aba==="hoje"?"hoje":"amanhã")+". ✌️"}</div>`}</div>`}
+   ${avisoPush()}${fechMeus().length?`<button class="fc-ban" data-a="aba" data-v="fech">🧾 ${fechMeus().length===1?"1 live sua precisa":fechMeus().length+" lives suas precisam"} de fechamento. Toque para fechar.</button>`:""}${abas}${cards||`<div class="empty">${S.aba==="coord"?"Nenhuma live nesta janela.":"Nenhuma live sua "+(S.aba==="hoje"?"hoje":"amanhã")+". ✌️"}</div>`}</div>`}
 function itemHtml(l,i){const m=marcaDe(l,i.id),e=m?m.estado:"";
   const tk=e==="ok"?"✓":e==="problema"?"!":e==="na"?"N/A":"";
   const meta=m?`${esc(m.por||"")} · ${hm(m.em)}${m.local?" · ⏳ não enviado":""}${m.nota?` · “${esc(m.nota)}”`:""}`:(i.foto?"📷 pede foto":"");
@@ -276,12 +280,54 @@ async function folhaAcao(a){const el=$("#folha");if(!el)return;const l=S.lives.f
     const okk=await marcar(l,id,"ok",{foto,valor});if(okk)el.remove();else{btn.disabled=false;btn.textContent="✅ Conferi, está OK"}}
   catch(e){btn.disabled=false;btn.textContent="✅ Conferi, está OK";toast(e.message,true)}}
 
+
+/* ---------- fechamento do dia (v102) ---------- */
+const FC_ST={presente:"Presente",atraso:"Chegou atrasada",saiu_cedo:"Saiu mais cedo",faltou:"Faltou",substituta:"Substituiu outra"};
+const fechMeus=()=>(S.fech||[]).filter(l=>l.meu);
+const fcHM=iso=>iso?hm(iso):"";
+function fcDT(base,t){const [h,m]=String(t||"").split(":").map(Number);const d=new Date(base);d.setHours(h||0,m||0,0,0);return d}
+function fechListaHtml(){const L=(S.fech||[]).filter(l=>l.meu||S.me.coord);
+  const abas=`<div class="tabs"><button data-a="aba" data-v="hoje">Hoje</button><button data-a="aba" data-v="amanha">Amanhã</button>${S.me.coord?`<button data-a="aba" data-v="coord">Coordenação</button>`:""}<button data-a="aba" data-v="fech" class="on">Fechar${fechMeus().length?" ("+fechMeus().length+")":""}</button></div>`;
+  const cards=L.map(l=>`<button class="card lv" data-a="fc-abrir" data-v="${esc(l.id)}"><div class="hd"><div><div class="mk">${esc(l.marca||"Live")}</div><div class="qd">${diaLabel(l.inicio)} · ${hm(l.inicio)}–${hm(l.fim)}${l.plataforma?" · "+esc(l.plataforma):""}</div></div><span class="chip r">fechar</span></div><div class="small muted" style="margin-top:6px">${l.meu?"":(l.operador?"🎛 "+esc(l.operador)+" · ":"Sem operador · ")}${(l.escala||[]).map(s=>esc(s.nome)).join(", ")||"Sem seller escalada"}</div></button>`).join("");
+  return`<div class="wrap"><div class="top"><div class="logo">IMPlay</div><div class="who">${esc(String(S.me.nome).split(" ")[0])}<br><a href="#" data-a="sair" style="color:var(--cinza)">sair</a></div></div>${abas}
+  <p class="small muted">Ao fim de cada dia, confirme as lives que você operou: se aconteceram, o horário real e quem fez. É o que conta as horas das sellers.</p>${cards||`<div class="empty">Nada para fechar. ✅</div>`}</div>`}
+function fcSelOpts(sel){return `<option value="">— escolha a seller —</option>`+(S.fsel||[]).map(m=>`<option value="${esc(m.id)}" ${m.id===sel?"selected":""}>${esc(m.nome)}</option>`).join("")}
+function fcLinha(s,ini,fim){s=s||{};return `<div class="fc-s"><select data-f="id">${fcSelOpts(s.id)}</select><select data-f="status" style="margin-top:6px">${Object.entries(FC_ST).map(([k,v])=>`<option value="${k}" ${k===(s.status||"presente")?"selected":""}>${v}</option>`).join("")}</select>
+  <div class="fc-r"><span class="small muted">Entrou</span><input type="time" data-f="entrada" value="${fcHM(s.entrada||ini)}"><span class="small muted">Saiu</span><input type="time" data-f="saida" value="${fcHM(s.saida||fim)}"></div>
+  <div class="fc-r"><input data-f="obs" placeholder="Obs. (opcional)" value="${esc(s.obs||"")}" style="flex:1"><button type="button" class="btn sm bad" data-a="fc-tira">✕</button></div>${s.escalada?`<div class="small muted" style="margin-top:4px">Escalada na agenda</div>`:""}</div>`}
+function fechHtml(l){const linhas=(l.escala||[]).map(s=>fcLinha({id:s.id,escalada:true,status:"presente"},l.inicio,l.fim)).join("");
+  return`<div class="wrap"><div class="top"><a href="#" data-a="fc-volta" style="color:var(--cinza)">‹ voltar</a><div class="eyebrow">fechamento</div></div>
+  <h1 style="font-size:26px;margin:10px 0 2px">${esc(l.marca||"Live")}</h1><div class="small muted">${diaLabel(l.inicio)} · previsto ${hm(l.inicio)}–${hm(l.fim)}${l.substituto?" · reserva: "+esc(l.substituto.nome):""}</div>
+  <form id="fcF" data-id="${esc(l.id)}"><input type="hidden" name="realizada" value="1">
+  <div class="fld"><label>A live aconteceu?</label><div class="tabs" style="margin:0"><button type="button" data-a="fc-real" data-v="1" class="on">✅ Sim</button><button type="button" data-a="fc-real" data-v="0">❌ Não</button></div></div>
+  <div class="fld" id="fcNao" hidden><label>Por que não aconteceu?</label><textarea name="motivo" rows="3"></textarea></div>
+  <div id="fcSim"><div class="fld"><label>Horário real</label><div class="fc-r"><span class="small muted">Começou</span><input type="time" name="ini" value="${hm(l.inicio)}"><span class="small muted">Terminou</span><input type="time" name="fim" value="${hm(l.fim)}"></div></div>
+  <div class="fld"><label>Quem fez a live</label><div id="fcS">${linhas}</div><button type="button" class="btn sm" data-a="fc-mais" style="margin-top:8px">+ Seller (substituta ou extra)</button></div></div>
+  <div class="fld"><label>Ocorrências</label><textarea name="ocorrencias" rows="3" placeholder="Atrasos, problemas, justificativas (opcional)"></textarea></div>
+  <div class="stack" style="margin-top:16px"><button type="button" class="btn p" data-a="fc-salvar">Salvar fechamento</button></div></form></div>`}
+async function fechAcao(a,t){const F=$("#fcF");const l=F&&S.fech.find(x=>String(x.id)===F.dataset.id);
+  if(a==="fc-abrir"){S.live=t.dataset.v;S.tela="fech";render();window.scrollTo(0,0);return}
+  if(a==="fc-volta"){S.tela="home";S.aba="fech";render();return}
+  if(a==="fc-real"){F.realizada.value=t.dataset.v;F.querySelectorAll("[data-a=fc-real]").forEach(b=>b.classList.toggle("on",b===t));$("#fcSim").hidden=t.dataset.v!=="1";$("#fcNao").hidden=t.dataset.v==="1";return}
+  if(a==="fc-mais"){$("#fcS").insertAdjacentHTML("beforeend",fcLinha({status:"substituta"},fcDT(l.inicio,F.ini.value),fcDT(l.inicio,F.fim.value)));return}
+  if(a==="fc-tira"){t.closest(".fc-s").remove();return}
+  if(a==="fc-salvar"){const real=F.realizada.value==="1";const d={realizada:real,motivo:real?null:F.motivo.value.trim(),ocorrencias:F.ocorrencias.value.trim()||null,sellers:[]};
+    if(!real&&!d.motivo)return toast("Conte por que a live não aconteceu",true);
+    if(real){let ia=fcDT(l.inicio,F.ini.value),fa=fcDT(l.inicio,F.fim.value);if(fa<=ia)fa=new Date(fa.getTime()+864e5);d.inicio=ia.toISOString();d.fim=fa.toISOString();d.horas=Math.round((fa-ia)/36e3)/100;
+      const esc0=(l.escala||[]).map(s=>s.id);let erro="";
+      F.querySelectorAll(".fc-s").forEach(el=>{const g=k=>el.querySelector(`[data-f=${k}]`).value;const sid=g("id");if(!sid){erro="Escolha a seller em todas as linhas (ou apague a vazia)";return}
+        const st=g("status");let e=null,s2=null,h=0;if(st!=="faltou"){e=fcDT(ia,g("entrada"));s2=fcDT(ia,g("saida"));if(s2<=e)s2=new Date(s2.getTime()+864e5);h=Math.round((s2-e)/36e3)/100}
+        const nm=(S.fsel.find(m=>m.id===sid)||{}).nome||"";d.sellers.push({id:sid,nome:nm,escalada:esc0.includes(sid),status:st,entrada:e&&e.toISOString(),saida:s2&&s2.toISOString(),horas:h,obs:g("obs").trim()||null})});
+      if(erro)return toast(erro,true);if(!d.sellers.some(s=>s.status!=="faltou"))return toast("Diga qual seller fez a live",true)}
+    t.disabled=true;const {error}=await db.rpc("imp_fech_salvar",{p_job:String(l.id),p_dados:d});t.disabled=false;
+    if(error)return toast(error.message,true);toast("Fechamento salvo ✅");S.fech=S.fech.filter(x=>x!==l);S.tela="home";S.aba="fech";badge();render()}}
 /* ---------- eventos ---------- */
 document.addEventListener("click",async e=>{const t=e.target.closest("[data-a]");if(!t)return;const a=t.dataset.a,v=t.dataset.v;
   if(a==="tick"){e.stopPropagation();const l=S.lives.find(x=>String(x.id)===String(S.live));const i=l&&(l.itens||[]).find(x=>x.id===v);if(!i)return;
     const m=marcaDe(l,v);if(i.foto||i.tipo==="preco"||i.tipo==="orient"||orientDe(l,v).length||(m&&m.estado))return abrirItem(l,v);navigator.vibrate&&navigator.vibrate(15);marcar(l,v,"ok");return}
   if(a==="item"){abrirItem(S.lives.find(x=>String(x.id)===String(S.live)),v);return}
   if(a.startsWith("f-")){folhaAcao(a);return}
+  if(a.startsWith("fc-")){fechAcao(a,t);return}
   if(a==="aba"){S.aba=v;render()}
   else if(a==="abrir"){S.live=v;S.tela="live";location.hash="live="+v;render();window.scrollTo(0,0)}
   else if(a==="voltar"){S.tela="home";history.replaceState(null,"",location.pathname);render()}
