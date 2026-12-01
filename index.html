@@ -2641,8 +2641,9 @@ document.addEventListener("drop",async e=>{const d=e.target.closest&&e.target.cl
 
 VIEWS.pessoa=VPessoa;
 /* ================= v13 · VERSÃO DO SISTEMA + LER CONDIÇÕES DE ARQUIVOS ================= */
-const APP_VERSAO="103";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="01/12/2026";
+const APP_VERSAO="104";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="01/12/2026";
 const NOVIDADES=[
+ ["104","01/12","⚡ ERP mais rápido para abrir: o texto completo dos contratos (3 MB) não é mais baixado ao entrar, só quando alguém abre um contrato."],
  ["103","01/12","🧾 O fechamento conta a partir de 01/12 (lives antigas não entram como pendentes). 📄 Ficha do cliente e Central do cliente mostram o último contrato ASSINADO: valor fixo por mês, % sobre vendas, horas por mês, valor da hora e vigência. Se ainda não houver contrato assinado, avisa qual está pendente."],
  ["102","01/12","🧾 Fechamento diário das lives: em Lives › 🧾 Fechamento, cada live que terminou fica pendente até o operador confirmar se aconteceu, o horário real e quais sellers fizeram (entrada, saída, atraso, falta, substituição) e as ocorrências. O painel mostra o que falta fechar (por operador) e as divergências entre o planejado e o feito. As horas confirmadas aparecem na página de cada seller, base para pagamento. O operador também fecha pelo app dele (operador/)."],
  ["101","27/11","Proposta: as páginas tiradas em “✂ Escolher páginas” agora ficam salvas na própria proposta. Valem em qualquer computador, depois de recarregar e no PDF."],
@@ -3083,9 +3084,8 @@ function ctrVersoes(num){return (S.ctrs||[]).filter(c=>c.numero===num).sort((a,b
 const CTR_META="id,numero,versao,anterior_id,orcamento_id,cliente_id,marca,opcoes,editado_manual,motivo,status,gerado_por,gerado_nome,gerado_em,aprovado_por,aprovado_nome,aprovado_em,enviado_em,enviado_via,enviado_para,assinado_em,arquivo_assinado,created_by";S._ctrHtml=S._ctrHtml||{};
 async function ctrLoad(){/* v54: o texto (html) de cada versão só é baixado uma vez por sessão; nas atualizações vem só o resumo */
   const [a,b]=await Promise.all([db.from("imp_ctr").select(CTR_META).order("gerado_em",{ascending:false}),db.from("imp_ctr_ev").select("*").order("em",{ascending:true})]);S.ctrSemSQL=!!a.error;
-  const l=a.data||[];const falta=l.filter(c=>S._ctrHtml[c.id]===undefined).map(c=>c.id);
-  for(let i=0;i<falta.length;i+=20){const r=await db.from("imp_ctr").select("id,html").in("id",falta.slice(i,i+20));(r.data||[]).forEach(x=>S._ctrHtml[x.id]=x.html||"")}
-  l.forEach(c=>c.html=S._ctrHtml[c.id]);S.ctrs=l;S.ctrEv=b.data||[]}
+  const l=a.data||[];/* v104: o texto do contrato só é baixado quando alguém abre o contrato (era 3 MB a cada abertura do ERP) */
+  l.forEach(c=>{if(S._ctrHtml[c.id]!==undefined)c.html=S._ctrHtml[c.id]});S.ctrs=l;S.ctrEv=b.data||[]}
 function ctrGeradosView(){if(S.ctrSemSQL&&!S.demo)return `<div class="warnbox">Falta rodar o SQL <b>implay_contratos_marca.sql</b> no Supabase. Depois recarregue a página.</div>`;
   const f=S.f.ctr,st=f.st||"todos";let l=ctrUltimas().filter(c=>has(f.q,c.marca,ctn(c.numero),cliNome(c.cliente_id)));const c=k=>l.filter(x=>x.status===k).length;
   const lf=st==="todos"?l.filter(x=>x.status!=="cancelado"):l.filter(x=>x.status===st);
@@ -5311,6 +5311,10 @@ function cliCtrBox(cid){const k=cliCtrAss(cid);
 const _openCli103=openCli;openCli=function(id){_openCli103(id);if(!id)return;const f=$("#cliForm");if(!f)return;f.insertAdjacentHTML("afterbegin",cliCtrBox(id))};
 const _cenRes103=cenResumo;cenResumo=function(c){return cliCtrBox(c.id)+_cenRes103(c)};
 document.addEventListener("click",e=>{const a=e.target.closest("[data-act=ctrInfoCli]");if(!a)return;e.preventDefault();e.stopImmediatePropagation();openCtrInfo(a.dataset.v)},true);
+/* ===== v104 · ERP mais leve: texto do contrato sob demanda ===== */
+async function ctrHtmlLoad(id){if(S._ctrHtml[id]===undefined){const r=await db.from("imp_ctr").select("id,html").eq("id",id).maybeSingle();S._ctrHtml[id]=(r.data&&r.data.html)||""}(S.ctrs||[]).forEach(c=>{if(c.id===id)c.html=S._ctrHtml[id]});return S._ctrHtml[id]}
+const _showCtrDoc104=showCtrDoc;showCtrDoc=function(id,ed){const c=(S.ctrs||[]).find(x=>x.id===id);if(c&&c.html===undefined){toast("Abrindo contrato…");ctrHtmlLoad(id).then(()=>_showCtrDoc104(id,ed)).catch(e=>toast(e.message,true));return}return _showCtrDoc104(id,ed)};
+const _ctrPdf104=ctrPdf;ctrPdf=async function(c){if(c&&c.html===undefined)c.html=await ctrHtmlLoad(c.id);return _ctrPdf104(c)};
 if(!orcPreviewBoot())boot();
 </script>
 <script>
