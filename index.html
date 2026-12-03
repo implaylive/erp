@@ -2641,8 +2641,9 @@ document.addEventListener("drop",async e=>{const d=e.target.closest&&e.target.cl
 
 VIEWS.pessoa=VPessoa;
 /* ================= v13 · VERSÃO DO SISTEMA + LER CONDIÇÕES DE ARQUIVOS ================= */
-const APP_VERSAO="106";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="01/12/2026";
+const APP_VERSAO="107";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="01/12/2026";
 const NOVIDADES=[
+ ["107","03/12","⚡ Seller com acesso provisório: em Equipe › ⚡ Seller rápida (nome + e-mail + WhatsApp) ou na ficha de quem está pendente, o sócio libera na hora. Ela já pode ser escalada e ver as lives no app, e tem 7 dias para mandar documento + selfie. Sem documento aprovado, aparece o aviso de não pagar."],
  ["106","01/12","⚡ ERP abre mais rápido: as consultas ao banco agora saem todas ao mesmo tempo, em vez de uma depois da outra."],
  ["105","01/12","🔗 Casting e Fornecedores (grupo Base IMPlay no menu): abrem o Base já logado, com um ingresso que vale 2 minutos. Nenhuma chave do sistema sai do ERP. 🤖 Robô do Discord: em Equipe › Robô, ligue o Discord de cada pessoa; o robô só consulta (lives do dia, uma live, pendências, escala) e registra quem pediu cada comando."],
  ["104","01/12","⚡ ERP mais rápido para abrir: o texto completo dos contratos (3 MB) não é mais baixado ao entrar, só quando alguém abre um contrato."],
@@ -5350,6 +5351,38 @@ const _loadAll106=loadAll;loadAll=async function(){const seen=[];PF={map:new Map
   try{const s=(await db.auth.getSession()).data.session;if(s&&!S.demo){const h={apikey:SB_KEY,Authorization:"Bearer "+s.access_token};
     JSON.parse(localStorage.getItem(PF_KEY)||"[]").forEach(u=>PF.map.set(u,_fetch106(u,{headers:h}).catch(()=>null)))}}catch(_){}
   try{return await _loadAll106.apply(this,arguments)}finally{PF=null;try{localStorage.setItem(PF_KEY,JSON.stringify([...new Set(seen)].slice(0,60)))}catch(_){}}};
+/* ===== v107 · Seller com acesso provisório (7 dias para mandar documento + selfie) ===== */
+const provTem=()=>S.membros.some(m=>"provisorio_ate" in m);
+const provHoje=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const provAte=()=>{const d=new Date(Date.now()+7*864e5);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const provKycOk=m=>{const k=kycDe(m.id);return !!(k&&k.status==="aprovado")};
+const provDe=m=>m&&m.papel==="seller"&&m.provisorio_ate&&!provKycOk(m)?m.provisorio_ate:null;
+function provBox(m){if(!isSocio()||!m||!m.id)return "";const pv=provDe(m);
+  if(pv){const venc=pv<provHoje();return `<div class="${venc?"warnbox":"sbox"}" style="margin-bottom:10px">⚡ <b>Acesso provisório</b> ${venc?"<b>vencido</b> em":"até"} ${pv.split("-").reverse().slice(0,2).join("/")}. Ainda sem documento aprovado: <b>não pagar</b> até aprovar a identidade.${venc?` <button type="button" class="btn sm" data-act="provLib" data-id="${m.id}">Dar mais 7 dias</button>`:""}</div>`}
+  const pode=(m.papel==="seller"&&m.status!=="ativo")||(m.status==="pendente"&&m.obs==="PEDIU ACESSO AO ERP");
+  if(!pode||provKycOk(m))return "";
+  return `<div class="sbox" style="margin-bottom:10px">⚡ <b>Liberar já como seller</b> (provisório por 7 dias). Ela pode ser escalada e ver as lives no app na hora; tem 7 dias para mandar documento + selfie. Sem documento aprovado, não pagar.<div style="margin-top:8px"><button type="button" class="btn p sm" data-act="provLib" data-id="${m.id}">⚡ Liberar provisório</button></div></div>`}
+async function provLib(id){if(!provTem())return toast("Falta rodar o SQL implay_seller_provisorio.sql",true);const m=S.membros.find(x=>x.id===id);if(!m)return;
+  const u={papel:"seller",status:"ativo",provisorio_ate:provAte()};if(m.obs==="PEDIU ACESSO AO ERP")u.obs=null;if(!m.vinculo||m.vinculo==="clt"&&m.papel!=="seller")u.vinculo="freelancer";
+  if(/^[a-z0-9._-]+$/i.test(m.nome||"")){const n=prompt("Nome da seller:",m.nome);if(n&&n.trim())u.nome=n.trim()}
+  await run(db.from("imp_membros").update(u).eq("id",id),"Liberada até "+u.provisorio_ate.split("-").reverse().slice(0,2).join("/")+" ✅");closeSheet();await refresh()}
+function provNovo(){if(!provTem())return toast("Falta rodar o SQL implay_seller_provisorio.sql",true);
+  openSheet(`<form id="pvF" onsubmit="return false"><h3>⚡ Seller rápida</h3><div class="hint">Cadastra e libera na hora (provisório por 7 dias). Depois ela entra no app com <b>este e-mail</b>, cria a própria senha e manda documento + selfie.</div>
+  ${fld("nome","Nome","","text","required")}${fld("email","E-mail dela","","email","required")}${fld("telefone","WhatsApp","","tel")}
+  <div class="acts"><button type="button" class="btn p" data-act="provSalvar">Cadastrar e liberar</button><button type="button" class="btn" data-act="fechar">Cancelar</button></div>
+  <div class="small muted" style="margin-top:8px">Link para mandar a ela: <b>${location.origin}/erp/seller/</b></div></form>`)}
+async function provSalvar(){const F=$("#pvF");const nome=F.nome.value.trim(),email=F.email.value.trim().toLowerCase(),tel=F.telefone.value.trim();
+  if(!nome||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return toast("Preencha nome e e-mail",true);
+  const ja=S.membros.find(m=>String(m.email||"").toLowerCase()===email);if(ja)return toast("Já existe alguém com esse e-mail: "+ja.nome+". Abra a ficha dela em Equipe.",true);
+  await run(db.from("imp_membros").insert({nome,email,telefone:tel||null,papel:"seller",vinculo:"freelancer",status:"ativo",provisorio_ate:provAte()}),"Seller cadastrada e liberada ✅");closeSheet();await refresh()}
+const _openMembro107=openMembro;openMembro=function(id){_openMembro107(id);const m=id&&S.membros.find(x=>x.id===id);const b=provBox(m);if(!b)return;const f=$("#sheetIn form");if(f)f.insertAdjacentHTML("afterbegin",b)};
+const _hEq107=HEADACT.equipe;HEADACT.equipe=()=>(isSocio()?`<button class="btn sm" data-act="provNovo">⚡ Seller rápida</button>`:"")+(_hEq107?_hEq107():"");
+const _pend107=pendencias;pendencias=function(){const o=_pend107();if(isSocio()&&provTem()){const L=S.membros.filter(m=>m.status==="ativo"&&provDe(m));const venc=L.filter(m=>provDe(m)<provHoje());
+  if(venc.length)o.push({t:`${venc.length} seller${venc.length>1?"s":""} com provisório vencido sem documento (não pagar)`,v:"",act:"tab",a:'data-v="equipe"'});
+  else if(L.length)o.push({t:`${L.length} seller${L.length>1?"s":""} em acesso provisório (falta documento)`,v:"",act:"tab",a:'data-v="equipe"'})}return o};
+const _kycTag107=kycTag;kycTag=function(m){const t=_kycTag107(m);const pv=provDe(m);return pv?t+` <span class="tag ${pv<provHoje()?"x":"w"}">⚡ provisório até ${pv.split("-").reverse().slice(0,2).join("/")}</span>`:t};
+document.addEventListener("click",e=>{const a=e.target.closest("[data-act]");if(!a)return;const act=a.dataset.act;if(!["provLib","provNovo","provSalvar"].includes(act))return;e.preventDefault();e.stopImmediatePropagation();
+  if(act==="provLib")provLib(a.dataset.id).catch(()=>{});else if(act==="provNovo")provNovo();else provSalvar().catch(()=>{})},true);
 if(!orcPreviewBoot())boot();
 </script>
 <script>

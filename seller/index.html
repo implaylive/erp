@@ -109,7 +109,7 @@ const LOGO_LIMA="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAWgAAACJCAYAAAABi
 const SB_URL="https://agdqlnaedojcgivwluty.supabase.co";
 const SB_KEY="sb_publishable_PKGxxrfpduzI7xY1_DWQyQ_cnJA9isP";
 const db=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"implay-seller-auth"}});
-const TERMO_VERSAO="v4-2026-10";const APP_VERSAO="10";
+const TERMO_VERSAO="v4-2026-10";const APP_VERSAO="11";
 async function checaVersao(){try{const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const t=await r.text();const m=t.match(/APP_VERSAO="([^"]+)"/);
   if(m&&m[1]!==APP_VERSAO&&!document.getElementById("novaVer")){const d=document.createElement("div");d.id="novaVer";d.innerHTML=`<b>Versão ${m[1]} disponível</b> <button class="btn p" style="padding:6px 14px;width:auto" onclick="location.reload()">Atualizar</button>`;d.style.cssText="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:90;background:#111;border:1px solid var(--volt);border-radius:99px;padding:8px 10px 8px 16px;display:flex;gap:10px;align-items:center;font-size:13px;color:#fff";document.body.appendChild(d)}}catch(e){}}
 setInterval(checaVersao,5*60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checaVersao()});setTimeout(checaVersao,8000);
@@ -155,8 +155,11 @@ async function boot(){
   S.me=me&&me.id?me:null;S.uid=session.user.id;
   if(!S.me)return renderCadastro();
   if(S.me.papel==="seller"){await loadKyc();const ks=S.kyc&&S.kyc.status;
-    if(!ks||ks==="rascunho"||ks==="recusado")return renderIdent();
-    if(ks==="enviado")return renderAnalise();}
+    if(S.me.provisorio_ate===undefined){try{const r=await db.from("imp_membros").select("provisorio_ate").eq("id",S.me.id).maybeSingle();S.me.provisorio_ate=r.data&&r.data.provisorio_ate||null}catch(_){}}
+    const hj=new Date();const hoje=hj.getFullYear()+"-"+String(hj.getMonth()+1).padStart(2,"0")+"-"+String(hj.getDate()).padStart(2,"0");
+    S.prov=S.me.status==="ativo"&&ks!=="aprovado"&&S.me.provisorio_ate&&S.me.provisorio_ate>=hoje?S.me.provisorio_ate:null;
+    if(!S.prov&&(!ks||ks==="rascunho"||ks==="recusado"))return renderIdent();
+    if(ks==="enviado"&&!S.prov)return renderAnalise();}
   if(S.me.status==="pendente")return renderPendente();
   if(S.me.status!=="ativo")return renderMsg("Seu acesso está inativo. Fale com a Implay.");
   if(!S.me.termo_aceito_em||S.me.termo_versao!==TERMO_VERSAO)return renderTermo();
@@ -382,6 +385,7 @@ function render(){
   $("#app").innerHTML=`<div class="wrap"><div class="top"><div><img class="logoimg" src="${LOGO_LIMA}" alt="IMPlay" data-act="tab" data-v="mural" style="cursor:pointer" title="Início"><div class="live" style="margin-top:8px">● app do seller</div></div><div class="small muted" style="text-align:right">${esc(S.me.nome)}</div></div>
   <div class="tabs">${[["mural","Lives abertas"],["meus","Minha agenda"+(prox.length?" ("+prox.length+")":"")],["marcas","Marcas"+((S.marcas||[]).length?" ("+S.marcas.length+")":"")],["perfil","Perfil"]].filter(([k])=>slPode(k)).map(([k,l])=>`<button data-act="tab" data-v="${k}" class="${S.tab===k?"on":""}">${l}</button>`).join("")}</div>
   ${conv.map(j=>`<div class="banner"><b>A vaga de principal abriu.</b><br>${esc(j.marca)} · ${dExt(j.inicio)}, ${hm(j.inicio)}. Quer assumir? (você decide)<button class="btn" style="margin-top:10px;background:#fff;color:#000" data-act="pegar" data-id="${j.id}" data-v="principal">Quero ser o principal</button></div>`).join("")}
+  ${S.prov?(S.kyc&&S.kyc.status==="enviado"?`<div class="banner"><b>Documento em análise.</b><br>A Implay vai conferir em breve. Seu acesso segue liberado até ${S.prov.split("-").reverse().slice(0,2).join("/")}.</div>`:`<div class="banner"><b>Falta seu documento.</b><br>Seu acesso está liberado até ${S.prov.split("-").reverse().slice(0,2).join("/")}. Mande documento + selfie para continuar recebendo lives e pagamentos.<button class="btn" style="margin-top:10px;background:#fff;color:#000" data-act="provIdent">Mandar agora</button></div>`):""}
   ${S.tab==="mural"?mural():S.tab==="meus"?briefBanner()+dspBanner()+meus():S.tab==="marcas"?marcasView():perfil()}
   <div class="foot">Conectado como ${esc(S.email)} · <a href="#" data-act="sair" style="color:var(--cinza)">Sair desta conta</a> · Versão ${APP_VERSAO}</div></div>`;
 }
@@ -453,6 +457,7 @@ document.addEventListener("click",async e=>{
     case"calMes":{const m=new Date(S.cal.mes);m.setMonth(m.getMonth()+Number(v));S.cal.mes=m.toISOString();S.cal.dia=null;render();break}
     case"calDia":S.cal.dia=v;render();{const h=document.querySelector(".diah");if(h)h.scrollIntoView({behavior:"smooth",block:"start"})}break;
     case"recarregar":boot();break;
+    case"provIdent":S.provIdent=true;renderIdent();break;
     case"kRascunho":if(await kycSalvar(false))toast("Salvo. Pode continuar depois.");break;
     case"kEnviar":{kycLer();const F=kycFaltas();const w=$("#kFalta");if(F.length){w.hidden=false;w.innerHTML="<b>Falta:</b> "+F.join(", ")+".";w.scrollIntoView({behavior:"smooth",block:"center"});return}
       a.disabled=true;a.textContent="Enviando…";if(await kycSalvar(true)){S.kf=null;toast("Enviado ✦");renderAnalise()}else{a.disabled=false;kycValida()}break}
