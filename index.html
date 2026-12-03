@@ -2641,8 +2641,9 @@ document.addEventListener("drop",async e=>{const d=e.target.closest&&e.target.cl
 
 VIEWS.pessoa=VPessoa;
 /* ================= v13 · VERSÃO DO SISTEMA + LER CONDIÇÕES DE ARQUIVOS ================= */
-const APP_VERSAO="111";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="01/12/2026";
+const APP_VERSAO="112";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="01/12/2026";
 const NOVIDADES=[
+ ["112","03/12","💰 Relatórios › Pagar sellers: escolha o mês e veja, por seller, dias trabalhados, fins de semana, lives, GMV, fixo (mensal ou diária), comissão (% do GMV), bônus de fim de semana, já pago e a pagar. Clique na seller para ver as lives que entraram na conta. ⚙️ Regras de pagamento por seller e botão para lançar em A pagar no Financeiro."],
  ["111","03/12","📺 Plataforma em tudo: filtro de plataforma em Vendas, Por marca, Por seller e Ocupação; coluna Plataformas (quantas lives em cada) em Por marca e Por seller; etiqueta da plataforma no Fechamento e nas horas de cada seller; plataforma nos cards dos apps da seller e do operador."],
  ["110","03/12","📊 Relatório Por live: coluna Plataforma e filtro por plataforma (TikTok, Instagram, Shopee…), junto com o filtro de marca."],
  ["109","03/12","📺 Lista de lives com coluna Plataforma (TikTok, Instagram, Shopee, Mercado Livre, YouTube) e filtro por Shopee, Mercado Livre e YouTube quando houver lives nelas."],
@@ -5423,6 +5424,58 @@ const _vRel111=VIEWS.relatorios;VIEWS.relatorios=()=>{const h=_vRel111();if(S.rp
   const ks=[...new Set(S.jobs.filter(j=>j.status==="realizado").map(j=>platKey(j)||"sem"))];const N={tt:"♪ TikTok",ig:"◎ Instagram",sp:"🛍 Shopee",ml:"Mercado Livre",yt:"▶ YouTube",ot:"Outra",sem:"Sem plataforma"};const pq=S.rp.plat||"";
   const sel=` <select id="rpPlat"${pq?' class="on"':""}><option value="">Todas as plataformas</option>${ks.map(k=>`<option value="${k}" ${k===pq?"selected":""}>${N[k]||k}</option>`).join("")}</select>`;
   return h.replace(/(<select data-rper[\s\S]*?<\/select>)/,"$1"+sel)};
+/* ===== v112 · 💰 Pagar sellers: regra por seller (fixo mensal ou diária + % do GMV + bônus de fim de semana) ===== */
+RPT.push(["pagar","💰 Pagar sellers"]);
+S.pag=S.pag||{mes:null,ver:null,modo:"passadas"};S.pagReg=S.pagReg||null;
+const PAG_PADRAO={tipo:"diaria",valor:66.67,perc:1,fds:100};
+const PAG_SUG={luana:{tipo:"mensal",valor:2000,perc:1,fds:100},"letícia":{tipo:"mensal",valor:2000,perc:1,fds:100},leticia:{tipo:"mensal",valor:2000,perc:1,fds:100},lara:{tipo:"diaria",valor:350,perc:1,fds:100},tami:{tipo:"diaria",valor:250,perc:1,fds:100}};
+const pagYm=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+const pagMesPadrao=()=>{const n=new Date();return pagYm(n.getDate()<=15?new Date(n.getFullYear(),n.getMonth()-1,1):n)};
+const pagMesLab=m=>{const [y,mm]=m.split("-").map(Number);return ML[mm-1]+" "+y};
+async function pagRegLoad(){if(S.pagReg)return;try{const r=await db.from("imp_config").select("valor").eq("chave","pag_sellers").maybeSingle();S.pagReg=(r.data&&r.data.valor)||{padrao:PAG_PADRAO,por:{},salvo:false}}catch(_){S.pagReg={padrao:PAG_PADRAO,por:{},salvo:false}}}
+function pagRegra(m){const R=S.pagReg||{};const p=(R.por||{})[m.id];if(p)return Object.assign({},PAG_PADRAO,R.padrao||{},p,{origem:"salva"});
+  const pn=String(m.nome||"").split(" ")[0].toLowerCase();if(PAG_SUG[pn])return Object.assign({},PAG_SUG[pn],{origem:"sugestão"});return Object.assign({},PAG_PADRAO,R.padrao||{},{origem:"padrão"})}
+function pagCalc(mes){const [y,mm]=mes.split("-").map(Number);const a=new Date(y,mm-1,1),b=new Date(y,mm,1),agora=new Date();
+  const js=S.jobs.filter(j=>j.status!=="cancelado"&&j.modalidade!=="aluguel"&&new Date(j.inicio)>=a&&new Date(j.inicio)<b&&new Date(j.fim)<=agora&&(S.pag.modo!=="realizadas"||j.status==="realizado"));
+  const g={};const add=(id,j,obs)=>{if(!id)return;const x=g[id]=g[id]||{lives:[],dias:new Set(),fds:new Set(),gmv:0,semGmv:0};const d=new Date(j.inicio);const ds=pagYm(d)+"-"+String(d.getDate()).padStart(2,"0");x.dias.add(ds);if(d.getDay()===0||d.getDay()===6)x.fds.add(ds);x.gmv+=Number(j.gmv)||0;if(j.gmv==null)x.semGmv++;x.lives.push({j,obs})};
+  js.forEach(j=>{const f=j.fechamento;if(f&&f.realizada&&Array.isArray(f.sellers)&&f.sellers.length)f.sellers.filter(s=>s.status!=="faltou").forEach(s=>add(s.id,j,FECH_ST?FECH_ST[s.status]:""));else add(j.principal_id,j,"")});
+  const fim=new Date(y,mm,16);
+  return Object.entries(g).map(([id,x])=>{const m=S.membros.find(z=>z.id===id)||{id,nome:"—"};const r=pagRegra(m);const dias=x.dias.size,fds=x.fds.size;
+    const fixo=r.tipo==="mensal"?Number(r.valor)||0:(Number(r.valor)||0)*dias;const com=x.gmv*(Number(r.perc)||0)/100;const bon=fds*(Number(r.fds)||0);
+    const pn=String(m.nome||"").split(" ")[0].toLowerCase();
+    const pagos=(S.fin||[]).filter(f=>f.status==="ativo"&&f.tipo==="saida"&&f.categoria==="seller"&&pn&&(String(f.contraparte||"")+" "+String(f.descricao||"")).toLowerCase().includes(pn)&&(String(f.competencia||"").slice(0,7)===mes||(!f.competencia&&(()=>{const d=new Date(f.pago_em||f.vencimento||f.created_at);return d>=a&&d<fim})())));
+    const pago=pagos.filter(f=>f.pago_em&&!/^Pagamento seller/.test(f.descricao||"")).reduce((t,f)=>t+(Number(f.valor)||0),0);
+    const lanc=pagos.find(f=>/^Pagamento seller/.test(f.descricao||""));const tot=fixo+com+bon;
+    return {m,r,x,dias,fds,fixo,com,bon,tot,pago,falta:Math.max(0,tot-pago),lanc}}).sort((p,q)=>q.tot-p.tot)}
+function pagView(){if(!S.pagReg){pagRegLoad().then(render);return `<div class="muted">Carregando regras…</div>`}
+  const mes=S.pag.mes||pagMesPadrao();const L=pagCalc(mes);const n=new Date();const meses=[0,1,2,3,4,5].map(i=>pagYm(new Date(n.getFullYear(),n.getMonth()-i,1)));
+  const T=k=>L.reduce((t,x)=>t+x[k],0);const semRegra=L.filter(x=>x.r.origem!=="salva").length;
+  S._csv=[["Seller","Regra","Dias","Fins de semana","Lives","GMV","Fixo","Comissão","Bônus","Total","Já pago","A pagar"],...L.map(x=>[x.m.nome,(x.r.tipo==="mensal"?"Mensal ":"Diária ")+nf(x.r.valor,2)+" + "+nf(x.r.perc,1)+"% + "+nf(x.r.fds,0)+"/fds",x.dias,x.fds,x.x.lives.length,nf(x.x.gmv,2),nf(x.fixo,2),nf(x.com,2),nf(x.bon,2),nf(x.tot,2),nf(x.pago,2),nf(x.falta,2)])];
+  const regTxt=r=>`${r.tipo==="mensal"?"Mensal "+brl(r.valor):"Diária "+brl(r.valor)} + ${nf(r.perc,1)}% + ${brl(r.fds)}/fds${r.origem!=="salva"?` <span class="tag w">${r.origem}</span>`:""}`;
+  const rows=L.map(x=>`<tr data-act="pagVer" data-id="${x.m.id}"><td class="m0"><div class="t">${esc(x.m.nome)}</div><div class="s">${regTxt(x.r)}</div></td><td data-l="Dias" class="r">${x.dias}</td><td data-l="Fds" class="r">${x.fds}</td><td data-l="Lives" class="r">${x.x.lives.length}${x.x.semGmv?`<div class="s">${x.x.semGmv} sem GMV</div>`:""}</td><td data-l="GMV" class="r">${brl(x.x.gmv)}</td><td data-l="Fixo" class="r">${brl(x.fixo)}</td><td data-l="Comissão" class="r">${brl(x.com)}</td><td data-l="Bônus fds" class="r">${brl(x.bon)}</td><td data-l="Total" class="r"><b>${brl(x.tot)}</b></td><td data-l="Já pago" class="r">${x.pago?brl(x.pago):"—"}</td><td data-l="A pagar" class="r"><b>${brl(x.falta)}</b></td><td data-l="">${x.lanc?`<span class="tag o">lançado</span>`:x.falta>0&&isSocio()?`<button class="btn sm" data-act="pagLancar" data-id="${x.m.id}">Lançar a pagar</button>`:""}</td></tr>`).join("");
+  const det=S.pag.ver&&L.find(x=>x.m.id===S.pag.ver);
+  return `<div class="tool"><select id="pagMes">${meses.map(m=>`<option value="${m}" ${m===mes?"selected":""}>${pagMesLab(m)}</option>`).join("")}</select> <select id="pagModo"><option value="passadas" ${S.pag.modo!=="realizadas"?"selected":""}>Todas as lives que já passaram</option><option value="realizadas" ${S.pag.modo==="realizadas"?"selected":""}>Só as marcadas como realizadas</option></select> ${isSocio()?`<button class="btn sm" data-act="pagRegras">⚙️ Regras de pagamento</button>`:""}</div>
+  <div class="mks">${mini("A pagar",brl(T("falta")),L.length+" sellers","v")}${mini("Fixo",brl(T("fixo")))}${mini("Comissão",brl(T("com")))}${mini("Bônus fim de semana",brl(T("bon")))}${mini("Já pago",brl(T("pago")))}${semRegra?mini("Sem regra salva",semRegra,"confira em ⚙️ Regras","f"):""}</div>
+  <div class="tblw"><table class="tb"><thead><tr><th>Seller · regra</th><th class="r">Dias</th><th class="r">Fds</th><th class="r">Lives</th><th class="r">GMV</th><th class="r">Fixo</th><th class="r">Comissão</th><th class="r">Bônus</th><th class="r">Total</th><th class="r">Já pago</th><th class="r">A pagar</th><th></th></tr></thead><tbody>${rows||`<tr><td colspan="12" class="muted">Nenhuma live com seller neste mês.</td></tr>`}</tbody></table></div>
+  ${det?`<div class="panel" style="margin-top:12px"><h3>Lives de ${esc(det.m.nome)} · ${pagMesLab(mes)} <span class="muted small">clique numa live para abrir</span></h3>${det.x.lives.sort((p,q)=>p.j.inicio<q.j.inicio?-1:1).map(({j,obs})=>{const d=new Date(j.inicio);const fd=d.getDay()===0||d.getDay()===6;return `<div class="pend" data-act="job" data-id="${j.id}"><span><b style="font-family:Inter,sans-serif;font-size:12.5px">${esc(j.marca||"Live")}</b>${platTag(j)} · ${jn(j.numero)} · ${dCurta(j.inicio)} ${hm(j.inicio)}${fd?` <span class="tag c">fim de semana</span>`:""}${j.status!=="realizado"?` <span class="tag w">não marcada como realizada</span>`:""}${obs&&obs!=="Presente"?` <span class="tag">${esc(obs)}</span>`:""}</span><b>${j.gmv!=null?brl(j.gmv):`<span class="tag f">sem GMV</span>`}</b></div>`}).join("")}</div>`:""}
+  <div class="small muted" style="margin-top:8px">Regra: fixo (mensal, ou diária × dias com live) + % do GMV das lives dela + bônus por dia de sábado/domingo trabalhado. Quem fez a live vem do fechamento diário; se não houver, da seller principal. "Já pago" = saídas do Financeiro de categoria seller com o nome dela neste mês.</div>`}
+const _vRel112=VIEWS.relatorios;VIEWS.relatorios=()=>{if(S.rp.tab!=="pagar")return _vRel112();const h=_vRel112.call?null:null;
+  const head=chips("rpTab",RPT,"pagar");return head+pagView()};
+function pagRegrasAbrir(){const L=S.membros.filter(m=>m.papel==="seller"&&m.status!=="inativo"&&m.status!=="excluido").sort((a,b)=>String(a.nome).localeCompare(String(b.nome)));const P=Object.assign({},PAG_PADRAO,(S.pagReg||{}).padrao||{});
+  const linha=(id,nm,r)=>`<tr data-pr="${id}"><td><b>${esc(nm)}</b>${r.origem&&r.origem!=="salva"&&id!=="padrao"?`<div class="s">${r.origem}</div>`:""}</td><td><select data-k="tipo"><option value="mensal" ${r.tipo==="mensal"?"selected":""}>Mensal</option><option value="diaria" ${r.tipo!=="mensal"?"selected":""}>Por dia</option></select></td><td><input data-k="valor" inputmode="decimal" value="${nf(r.valor,2)}" style="width:90px"></td><td><input data-k="perc" inputmode="decimal" value="${nf(r.perc,1)}" style="width:60px"></td><td><input data-k="fds" inputmode="decimal" value="${nf(r.fds,0)}" style="width:70px"></td></tr>`;
+  openSheet(`<h3>⚙️ Regras de pagamento das sellers</h3><div class="hint">Fixo (por mês ou por dia com live) + % sobre o GMV das lives dela + bônus por dia de sábado/domingo. Valores marcados como "sugestão" vieram da tabela do Pedro de novembro: confira e salve.</div>
+  <div class="tblw"><table class="tb" id="prT"><thead><tr><th>Seller</th><th>Fixo</th><th>Valor (R$)</th><th>% GMV</th><th>Bônus fds (R$/dia)</th></tr></thead><tbody>${linha("padrao","Padrão (quem não tem regra)",P)}${L.map(m=>linha(m.id,m.nome,pagRegra(m))).join("")}</tbody></table></div>
+  <div class="acts"><button class="btn p" data-act="pagRegrasSalvar">Salvar regras</button><button class="btn" data-act="fechar">Fechar</button></div>`)}
+const pagNum=v=>Number(String(v||"0").replace(/\./g,"").replace(",","."))||0;
+async function pagRegrasSalvar(){const R={padrao:PAG_PADRAO,por:{},salvo:true};document.querySelectorAll("#prT tr[data-pr]").forEach(tr=>{const g=k=>tr.querySelector(`[data-k=${k}]`).value;const r={tipo:g("tipo"),valor:pagNum(g("valor")),perc:pagNum(g("perc")),fds:pagNum(g("fds"))};if(tr.dataset.pr==="padrao")R.padrao=r;else R.por[tr.dataset.pr]=r});
+  await run(db.from("imp_config").upsert({chave:"pag_sellers",valor:R,atualizado_em:new Date().toISOString(),atualizado_por:S.me.id},{onConflict:"chave"}),"Regras salvas ✅");S.pagReg=R;closeSheet();render()}
+async function pagLancar(id){const mes=S.pag.mes||pagMesPadrao();const x=pagCalc(mes).find(z=>z.m.id===id);if(!x)return;
+  if(!confirm(`Lançar no Financeiro "a pagar" para ${x.m.nome}: ${brl(x.falta)} (${pagMesLab(mes)})?`))return;const [y,mm]=mes.split("-").map(Number);
+  await run(db.from("imp_fin").insert({tipo:"saida",categoria:"seller",valor:Math.round(x.falta*100)/100,descricao:`Pagamento seller ${pagMesLab(mes)} – ${x.m.nome}: fixo ${brl(x.fixo)} + comissão ${brl(x.com)} + bônus ${brl(x.bon)}${x.pago?" − já pago "+brl(x.pago):""}`,contraparte:x.m.nome,vencimento:`${mm===12?y+1:y}-${String(mm===12?1:mm+1).padStart(2,"0")}-10`,pago_em:null,pago_por:"empresa",reembolso:"nao",competencia:`${mes}-01`}),"Lançado em A pagar ✅");await refresh()}
+document.addEventListener("click",e=>{const a=e.target.closest("[data-act]");if(!a)return;const act=a.dataset.act;if(!["pagVer","pagRegras","pagRegrasSalvar","pagLancar"].includes(act))return;
+  if(act==="pagVer"&&e.target.closest("[data-act=pagLancar]"))return;e.preventDefault();e.stopImmediatePropagation();
+  if(act==="pagVer"){S.pag.ver=S.pag.ver===a.dataset.id?null:a.dataset.id;render()}else if(act==="pagRegras")pagRegrasAbrir();else if(act==="pagRegrasSalvar")pagRegrasSalvar().catch(()=>{});else pagLancar(a.dataset.id).catch(()=>{})},true);
+document.addEventListener("change",e=>{if(e.target.id==="pagMes"){S.pag.mes=e.target.value;S.pag.ver=null;render()}else if(e.target.id==="pagModo"){S.pag.modo=e.target.value;render()}});
 if(!orcPreviewBoot())boot();
 </script>
 <script>
