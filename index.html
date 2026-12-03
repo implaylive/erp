@@ -2641,8 +2641,9 @@ document.addEventListener("drop",async e=>{const d=e.target.closest&&e.target.cl
 
 VIEWS.pessoa=VPessoa;
 /* ================= v13 · VERSÃO DO SISTEMA + LER CONDIÇÕES DE ARQUIVOS ================= */
-const APP_VERSAO="108";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="01/12/2026";
+const APP_VERSAO="109";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="01/12/2026";
 const NOVIDADES=[
+ ["109","03/12","📺 Lista de lives com coluna Plataforma (TikTok, Instagram, Shopee, Mercado Livre, YouTube) e filtro por Shopee, Mercado Livre e YouTube quando houver lives nelas."],
  ["108","03/12","🖨️ Relatórios impressos ou salvos em PDF agora saem em tabela (uma live por linha), sem filtros e botões, em vez de um cartão grande por live."],
  ["107","03/12","⚡ Seller com acesso provisório: em Equipe › ⚡ Seller rápida (nome + e-mail + WhatsApp) ou na ficha de quem está pendente, o sócio libera na hora. Ela já pode ser escalada e ver as lives no app, e tem 7 dias para mandar documento + selfie. Sem documento aprovado, aparece o aviso de não pagar."],
  ["106","01/12","⚡ ERP abre mais rápido: as consultas ao banco agora saem todas ao mesmo tempo, em vez de uma depois da outra."],
@@ -5402,6 +5403,15 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act]");if(
 .rprint .mk:not(.v){background:#fff!important;color:#111!important;border:1px solid #ddd!important}.rprint .mk .n{color:#111!important}.rprint .mk .l,.rprint .mk .s{color:#555!important}.rprint .mks{grid-template-columns:repeat(6,1fr)!important}
 .rprint .kpi:not(.hl){background:#fff!important;color:#111!important;border:1px solid #ddd!important}.rprint .kpi .n,.rprint .kpi .l,.rprint .kpi .s{color:#111!important}
 @media print{html,body,#doc,#doc .ctr,.ctr{background:#fff!important}.rprint{background:#fff!important;color:#111!important}.rprint *{box-shadow:none!important}.rprint .card,.rprint .tbw,.rprint .tb{background:#fff!important;color:#111!important;border-color:#ddd!important}}`;document.head.appendChild(st)})();
+/* ===== v109 · Coluna Plataforma na lista de lives + filtro Shopee/Mercado Livre/YouTube ===== */
+JCOLS.splice(1,0,["Plataforma"]);
+const PLAT_NOME={tt:"♪ TikTok",ig:"◎ Instagram",sp:"🛍 Shopee",yt:"▶ YouTube",ot:""};
+function platCol(j){const k=platKey(j);if(!k)return `<span class="muted small">—</span>`;const p=j.plataforma||"";return `<span class="tag" style="white-space:nowrap">${esc(PLAT_NOME[k]||p)}</span>`}
+const _jobRow109=jobRow;jobRow=function(j){const h=_jobRow109(j);const i=h.indexOf("</td>");return i<0?h:h.slice(0,i+5)+`<td data-l="Plataforma">${platCol(j)}</td>`+h.slice(i+5)};
+{const extra=[["sp","🛍 Shopee"],["ml","Mercado Livre"],["yt","▶ YouTube"]];const ks=S.jobs?null:null;
+ const _platKey109=platKey;platKey=function(j){const p=(j&&j.plataforma)||"";if(/mercado/i.test(p))return "ml";return _platKey109(j)};PLAT_NOME.ml="Mercado Livre";
+ const i=PLAT_FILTRO.findIndex(x=>x[0]==="sem");extra.forEach(e=>{if(!PLAT_FILTRO.some(x=>x[0]===e[0]))PLAT_FILTRO.splice(i<0?PLAT_FILTRO.length:i,0,e)});
+ const _platChips109=platChips;platChips=function(){const h=_platChips109();return h.replace(/<button type="button" class="[^"]*\bpc-(sp|ml|yt)\b[^"]*"[^>]*>[^<]*<span class="c">0<\/span><\/button>/g,"")}}
 if(!orcPreviewBoot())boot();
 </script>
 <script>
