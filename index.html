@@ -2641,8 +2641,9 @@ document.addEventListener("drop",async e=>{const d=e.target.closest&&e.target.cl
 
 VIEWS.pessoa=VPessoa;
 /* ================= v13 · VERSÃO DO SISTEMA + LER CONDIÇÕES DE ARQUIVOS ================= */
-const APP_VERSAO="112";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="01/12/2026";
+const APP_VERSAO="113";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="01/12/2026";
 const NOVIDADES=[
+ ["113","03/12","💸 Financeiro › Pagamento seller: só os pagamentos de seller, com lista para escolher todas ou uma seller, filtros A pagar / Pagos / Tudo, totais, botão ✓ Paguei hoje e atalho para calcular o mês."],
  ["112","03/12","💰 Relatórios › Pagar sellers: escolha o mês e veja, por seller, dias trabalhados, fins de semana, lives, GMV, fixo (mensal ou diária), comissão (% do GMV), bônus de fim de semana, já pago e a pagar. Clique na seller para ver as lives que entraram na conta. ⚙️ Regras de pagamento por seller e botão para lançar em A pagar no Financeiro."],
  ["111","03/12","📺 Plataforma em tudo: filtro de plataforma em Vendas, Por marca, Por seller e Ocupação; coluna Plataformas (quantas lives em cada) em Por marca e Por seller; etiqueta da plataforma no Fechamento e nas horas de cada seller; plataforma nos cards dos apps da seller e do operador."],
  ["110","03/12","📊 Relatório Por live: coluna Plataforma e filtro por plataforma (TikTok, Instagram, Shopee…), junto com o filtro de marca."],
@@ -5476,6 +5477,30 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act]");if(
   if(act==="pagVer"&&e.target.closest("[data-act=pagLancar]"))return;e.preventDefault();e.stopImmediatePropagation();
   if(act==="pagVer"){S.pag.ver=S.pag.ver===a.dataset.id?null:a.dataset.id;render()}else if(act==="pagRegras")pagRegrasAbrir();else if(act==="pagRegrasSalvar")pagRegrasSalvar().catch(()=>{});else pagLancar(a.dataset.id).catch(()=>{})},true);
 document.addEventListener("change",e=>{if(e.target.id==="pagMes"){S.pag.mes=e.target.value;S.pag.ver=null;render()}else if(e.target.id==="pagModo"){S.pag.modo=e.target.value;render()}});
+/* ===== v113 · Financeiro › 💸 Pagamento seller (lista só dos pagamentos de seller, com escolha da seller) ===== */
+S.ps=S.ps||{seller:"",st:"pagar"};
+const psLista=()=>(S.fin||[]).filter(f=>f.status==="ativo"&&f.tipo==="saida"&&f.categoria==="seller");
+const psNomes=()=>{const s=new Set(S.membros.filter(m=>m.papel==="seller"&&m.status!=="inativo"&&m.status!=="excluido").map(m=>m.nome));psLista().forEach(f=>{if(f.contraparte)s.add(f.contraparte)});return [...s].sort((a,b)=>a.localeCompare(b))};
+const psMatch=(f,n)=>{if(!n)return true;const a=String(f.contraparte||"").toLowerCase(),b=n.toLowerCase();return a===b||a.split(" ")[0]===b.split(" ")[0]&&!!a};
+function psView(subsHtml){const L=psLista().filter(f=>psMatch(f,S.ps.seller));const ap=L.filter(f=>!f.pago_em),pg=L.filter(f=>f.pago_em);
+  const V=S.ps.st==="pagar"?ap:S.ps.st==="pagos"?pg:L;const soma=a=>a.reduce((t,f)=>t+(Number(f.valor)||0),0);
+  const rows=V.sort((a,b)=>String(b.vencimento||b.pago_em||"").localeCompare(String(a.vencimento||a.pago_em||""))).map(f=>`<tr data-act="fin" data-id="${f.id}"><td data-l="Data">${f.pago_em?dCurta(f.pago_em):f.vencimento?dCurta(f.vencimento):"—"}<div class="s">${f.pago_em?"pago":"vence"}</div></td><td class="m0"><div class="t">${esc(f.contraparte||"—")}</div><div class="s">${esc(f.descricao||"")}</div></td><td data-l="Situação">${f.pago_em?`<span class="tag o">pago</span>`:`<span class="tag w">a pagar</span>`}</td><td data-l="Valor" class="r"><b>${brl(f.valor)}</b></td><td data-l="">${!f.pago_em&&isSocio()?`<button class="btn sm" data-act="psPago" data-id="${f.id}">✓ Paguei hoje</button>`:""}</td></tr>`).join("");
+  return subsHtml+`<div class="tool"><select id="psSel"><option value="">Todas as sellers</option>${psNomes().map(n=>`<option ${n===S.ps.seller?"selected":""}>${esc(n)}</option>`).join("")}</select>
+   <div class="chips" style="margin:0">${[["pagar","A pagar",ap.length],["pagos","Pagos",pg.length],["tudo","Tudo",L.length]].map(([k,l,n])=>`<button data-act="psSt" data-v="${k}" class="${S.ps.st===k?"on":""}">${l} <span class="muted">${n}</span></button>`).join("")}</div>
+   <button class="btn sm" data-act="psCalc">💰 Calcular o mês</button>${isSocio()?`<button class="btn sm" data-act="finNovo" data-tipo="saida" data-cat="seller">+ Pagamento avulso</button>`:""}</div>
+  <div class="mks">${mini("A pagar",brl(soma(ap)),ap.length+" lançamentos","v")}${mini("Pago",brl(soma(pg)),pg.length+" lançamentos")}${mini("Total",brl(soma(L)))}</div>
+  <div class="tblw"><table class="tb"><thead><tr><th>Data</th><th>Seller</th><th>Situação</th><th class="r">Valor</th><th></th></tr></thead><tbody>${rows||`<tr><td colspan="5" class="muted">Nenhum pagamento de seller aqui.</td></tr>`}</tbody></table></div>
+  <div class="small muted" style="margin-top:8px">Os valores do mês são calculados em 💰 Calcular o mês (fixo + % do GMV + bônus de fim de semana) e lançados aqui. Clique num pagamento para editar o valor ou a data.</div>`}
+const _vFin113=VIEWS.fin;VIEWS.fin=()=>{const n=psLista().filter(f=>!f.pago_em).length;
+  const chip=on=>`<button data-act="fchip" data-f="finSub" data-v="sellers" class="${on?"on":""}">💸 Pagamento seller${n?`<span class="c">${n}</span>`:""}</button>`;
+  if(S.finSub!=="sellers")return _vFin113().replace(/(<button data-act="fchip" data-f="finSub" data-v="fluxo")/,chip(false)+"$1");
+  S.finSub="fixas";let h;try{h=_vFin113()}finally{S.finSub="sellers"}
+  const m=h.match(/<div class="chips">[\s\S]*?<\/div>/);const subs=m?m[0].replace(/ class="on"/g,' class=""').replace(/(<button data-act="fchip" data-f="finSub" data-v="fluxo")/,chip(true)+"$1"):"";
+  return psView(subs)};
+document.addEventListener("click",e=>{const a=e.target.closest("[data-act]");if(!a)return;const act=a.dataset.act;if(!["psSt","psPago","psCalc"].includes(act))return;e.preventDefault();e.stopImmediatePropagation();
+  if(act==="psSt"){S.ps.st=a.dataset.v;render()}else if(act==="psCalc"){S.tab="relatorios";S.rp.tab="pagar";render();window.scrollTo(0,0)}
+  else{const f=S.fin.find(x=>x.id===a.dataset.id);if(!f)return;if(!confirm(`Marcar como pago hoje: ${f.contraparte||""} ${brl(f.valor)}?`))return;const d=new Date();const hj=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");run(db.from("imp_fin").update({pago_em:hj}).eq("id",f.id),"Marcado como pago ✅").then(()=>refresh()).catch(()=>{})}},true);
+document.addEventListener("change",e=>{if(e.target.id==="psSel"){S.ps.seller=e.target.value;render()}});
 if(!orcPreviewBoot())boot();
 </script>
 <script>
