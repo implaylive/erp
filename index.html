@@ -2641,8 +2641,9 @@ document.addEventListener("drop",async e=>{const d=e.target.closest&&e.target.cl
 
 VIEWS.pessoa=VPessoa;
 /* ================= v13 · VERSÃO DO SISTEMA + LER CONDIÇÕES DE ARQUIVOS ================= */
-const APP_VERSAO="107";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="01/12/2026";
+const APP_VERSAO="108";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="01/12/2026";
 const NOVIDADES=[
+ ["108","03/12","🖨️ Relatórios impressos ou salvos em PDF agora saem em tabela (uma live por linha), sem filtros e botões, em vez de um cartão grande por live."],
  ["107","03/12","⚡ Seller com acesso provisório: em Equipe › ⚡ Seller rápida (nome + e-mail + WhatsApp) ou na ficha de quem está pendente, o sócio libera na hora. Ela já pode ser escalada e ver as lives no app, e tem 7 dias para mandar documento + selfie. Sem documento aprovado, aparece o aviso de não pagar."],
  ["106","01/12","⚡ ERP abre mais rápido: as consultas ao banco agora saem todas ao mesmo tempo, em vez de uma depois da outra."],
  ["105","01/12","🔗 Casting e Fornecedores (grupo Base IMPlay no menu): abrem o Base já logado, com um ingresso que vale 2 minutos. Nenhuma chave do sistema sai do ERP. 🤖 Robô do Discord: em Equipe › Robô, ligue o Discord de cada pessoa; o robô só consulta (lives do dia, uma live, pendências, escala) e registra quem pediu cada comando."],
@@ -5383,6 +5384,24 @@ const _pend107=pendencias;pendencias=function(){const o=_pend107();if(isSocio()&
 const _kycTag107=kycTag;kycTag=function(m){const t=_kycTag107(m);const pv=provDe(m);return pv?t+` <span class="tag ${pv<provHoje()?"x":"w"}">⚡ provisório até ${pv.split("-").reverse().slice(0,2).join("/")}</span>`:t};
 document.addEventListener("click",e=>{const a=e.target.closest("[data-act]");if(!a)return;const act=a.dataset.act;if(!["provLib","provNovo","provSalvar"].includes(act))return;e.preventDefault();e.stopImmediatePropagation();
   if(act==="provLib")provLib(a.dataset.id).catch(()=>{});else if(act==="provNovo")provNovo();else provSalvar().catch(()=>{})},true);
+/* ===== v108 · Relatório impresso em tabela (não em cartões) ===== */
+(()=>{const st=document.createElement("style");st.textContent=`
+.rprint table.tb{display:table!important;width:100%!important;border-collapse:collapse;font-size:10.5px}
+.rprint table.tb thead{display:table-header-group!important}
+.rprint table.tb tbody{display:table-row-group!important}
+.rprint table.tb tr{display:table-row!important;padding:0!important;break-inside:avoid;page-break-inside:avoid}
+.rprint table.tb th,.rprint table.tb td{display:table-cell!important;width:auto!important;padding:5px 7px!important;border-bottom:1px solid #e2e2e2!important;vertical-align:top}
+.rprint table.tb th{font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:#555;background:#f4f4f4!important;text-align:left}
+.rprint table.tb td::before{content:none!important;display:none!important}
+.rprint table.tb td.hm{display:table-cell!important}
+.rprint table.tb .r{text-align:right!important}
+.rprint table.tb tr:nth-child(even) td{background:#fafafa}
+.rprint .chips,.rprint .pills,.rprint select,.rprint button,.rprint .btn,.rprint .rptabs,.rprint .sel,.rprint .hint{display:none!important}
+.rprint .kpis{display:grid!important;grid-template-columns:repeat(6,1fr)!important;gap:6px!important;margin-bottom:10px!important}
+.rprint .kpi{padding:8px 10px!important}.rprint .kpi .n{font-size:15px!important}.rprint .kpi .l{font-size:8.5px!important}
+.rprint .mk:not(.v){background:#fff!important;color:#111!important;border:1px solid #ddd!important}.rprint .mk .n{color:#111!important}.rprint .mk .l,.rprint .mk .s{color:#555!important}.rprint .mks{grid-template-columns:repeat(6,1fr)!important}
+.rprint .kpi:not(.hl){background:#fff!important;color:#111!important;border:1px solid #ddd!important}.rprint .kpi .n,.rprint .kpi .l,.rprint .kpi .s{color:#111!important}
+@media print{html,body,#doc,#doc .ctr,.ctr{background:#fff!important}.rprint{background:#fff!important;color:#111!important}.rprint *{box-shadow:none!important}.rprint .card,.rprint .tbw,.rprint .tb{background:#fff!important;color:#111!important;border-color:#ddd!important}}`;document.head.appendChild(st)})();
 if(!orcPreviewBoot())boot();
 </script>
 <script>
