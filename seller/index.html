@@ -109,7 +109,7 @@ const LOGO_LIMA="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAWgAAACJCAYAAAABi
 const SB_URL="https://agdqlnaedojcgivwluty.supabase.co";
 const SB_KEY="sb_publishable_PKGxxrfpduzI7xY1_DWQyQ_cnJA9isP";
 const db=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"implay-seller-auth"}});
-const TERMO_VERSAO="v4-2026-10";const APP_VERSAO="11";
+const TERMO_VERSAO="v4-2026-10";const APP_VERSAO="12";
 async function checaVersao(){try{const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const t=await r.text();const m=t.match(/APP_VERSAO="([^"]+)"/);
   if(m&&m[1]!==APP_VERSAO&&!document.getElementById("novaVer")){const d=document.createElement("div");d.id="novaVer";d.innerHTML=`<b>Versão ${m[1]} disponível</b> <button class="btn p" style="padding:6px 14px;width:auto" onclick="location.reload()">Atualizar</button>`;d.style.cssText="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:90;background:#111;border:1px solid var(--volt);border-radius:99px;padding:8px 10px 8px 16px;display:flex;gap:10px;align-items:center;font-size:13px;color:#fff";document.body.appendChild(d)}}catch(e){}}
 setInterval(checaVersao,5*60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checaVersao()});setTimeout(checaVersao,8000);
@@ -392,12 +392,12 @@ function render(){
 function vaga(j,tipo){const livre=tipo==="principal"?j.principal_livre:j.substituto_livre;const minha=j.minha_vaga===tipo;const ped=j.meu_pedido===tipo;
   return `<div class="vaga"><b>${tipo==="principal"?"Principal":"Substituto"}</b>${minha?`<span class="tag v">é você</span>`:ped?`<span class="tag w">aguardando aprovação</span>`:livre?(j.minha_vaga||j.meu_pedido?`<span class="tag">livre</span>`:`<button class="btn ${tipo==="principal"?"p":""}" style="padding:10px" data-act="pegar" data-id="${j.id}" data-v="${tipo}">Quero</button>`):`<span class="tag">preenchida</span>`}</div>`}
 function cardMural(j){return `<div class="card job">
-   <div class="marca">${esc(j.marca||"Live")}</div>
+   <div class="marca">${esc(j.marca||"Live")}${j.plataforma?` <span class="small muted">· ${esc(j.plataforma)}</span>`:""}</div>
    <div class="quando">${dExt(j.inicio)} · ${hm(j.inicio)}–${hm(j.fim)} (${horas(j.inicio,j.fim)})</div>
    <div class="det">📍 ${esc(local(j))}</div>${j.requisitos?`<div class="det">${esc(j.requisitos)}</div>`:""}
    ${j.valor_seller?`<div class="cache">${brl(j.valor_seller)}</div>`:`<div class="det">Valor a combinar</div>`}
    <div class="vagas">${vaga(j,"principal")}${vaga(j,"substituto")}</div></div>`}
-function cardMeu(j){return `<div class="card job"><div class="marca">${esc(j.marca||"Live")}</div>
+function cardMeu(j){return `<div class="card job"><div class="marca">${esc(j.marca||"Live")}${j.plataforma?` <span class="small muted">· ${esc(j.plataforma)}</span>`:""}</div>
    <div class="quando">${dExt(j.inicio)} · ${hm(j.inicio)}–${hm(j.fim)} (${horas(j.inicio,j.fim)})</div><div class="det">📍 ${esc(local(j))}</div>
    ${j.situacao==="aguardando"?`<span class="tag w">aguardando aprovação · ${j.minha_vaga}</span>`:`<span class="tag ${j.minha_vaga==="principal"?"v":"f"}">${j.minha_vaga}</span>`}${j.valor_seller?`<span class="tag">${brl(j.valor_seller)}</span>`:""}
    ${j.situacao==="aguardando"?`<div class="small muted" style="margin-top:8px">A IMPlay confirma quem faz cada live. Você recebe a resposta aqui.</div><button class="btn" style="margin-top:12px" data-act="desistir" data-id="${j.id}">Desistir do pedido</button>`:`<button class="btn p" style="margin-top:12px;width:100%;padding:14px;font-size:16px" data-act="brief" data-id="${j.id}">📋 Abrir briefing da live</button><button class="btn d" style="margin-top:10px" data-act="cancelar" data-id="${j.id}">Cancelar minha participação</button>`}</div>`}
