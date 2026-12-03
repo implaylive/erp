@@ -2641,8 +2641,9 @@ document.addEventListener("drop",async e=>{const d=e.target.closest&&e.target.cl
 
 VIEWS.pessoa=VPessoa;
 /* ================= v13 · VERSÃO DO SISTEMA + LER CONDIÇÕES DE ARQUIVOS ================= */
-const APP_VERSAO="109";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="01/12/2026";
+const APP_VERSAO="110";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="01/12/2026";
 const NOVIDADES=[
+ ["110","03/12","📊 Relatório Por live: coluna Plataforma e filtro por plataforma (TikTok, Instagram, Shopee…), junto com o filtro de marca."],
  ["109","03/12","📺 Lista de lives com coluna Plataforma (TikTok, Instagram, Shopee, Mercado Livre, YouTube) e filtro por Shopee, Mercado Livre e YouTube quando houver lives nelas."],
  ["108","03/12","🖨️ Relatórios impressos ou salvos em PDF agora saem em tabela (uma live por linha), sem filtros e botões, em vez de um cartão grande por live."],
  ["107","03/12","⚡ Seller com acesso provisório: em Equipe › ⚡ Seller rápida (nome + e-mail + WhatsApp) ou na ficha de quem está pendente, o sócio libera na hora. Ela já pode ser escalada e ver as lives no app, e tem 7 dias para mandar documento + selfie. Sem documento aprovado, aparece o aviso de não pagar."],
@@ -5040,7 +5041,8 @@ RPT.splice(1,0,["lives","📊 Por live"]);
 const _vRel92=VIEWS.relatorios;VIEWS.relatorios=()=>{if(S.rp.tab!=="lives")return _vRel92();
   const {R,lives}=rpData();const head=_vRel92().split('<div class="mks">')[0];const mq=S.rp.marca||"";
   const marcas=[...new Set(lives.map(j=>j.marca||cliNome(j.cliente_id)||"—"))].sort();
-  const L=lives.filter(j=>!mq||(j.marca||cliNome(j.cliente_id)||"—")===mq).sort((a,b)=>a.inicio<b.inicio?1:-1);
+  const pq=S.rp.plat||"";const pn=k=>(typeof PLAT_NOME!=="undefined"&&PLAT_NOME[k])||k;const plats=[...new Set(lives.map(j=>platKey(j)||"sem"))];
+  const L=lives.filter(j=>(!mq||(j.marca||cliNome(j.cliente_id)||"—")===mq)&&(!pq||(platKey(j)||"sem")===pq)).sort((a,b)=>a.inicio<b.inicio?1:-1);
   const D=j=>(j.desempenho&&typeof j.desempenho==="object")?j.desempenho:{};
   const gmv=L.reduce((t,j)=>t+(Number(j.gmv)||0),0),h=L.reduce((t,j)=>t+hrs(j),0),ped=L.reduce((t,j)=>t+(Number(j.pedidos)||0),0),it=L.reduce((t,j)=>t+(Number(D(j).itens)||0),0);
   const sem=L.filter(j=>j.gmv==null).length;const best=L.slice().sort((a,b)=>(b.gmv||0)-(a.gmv||0))[0];
@@ -5048,13 +5050,14 @@ const _vRel92=VIEWS.relatorios;VIEWS.relatorios=()=>{if(S.rp.tab!=="lives")retur
   S._csv=[["Nº","Data","Início","Fim","Marca","Plataforma","Seller","Operador","Horas","GMV","GMV/h","Pedidos","Itens","Visualizações","Pico","Seguidores","Nota","Comentário"],...L.map(j=>{const d=D(j),hh=hrs(j);return [jn(j.numero),new Date(j.inicio).toLocaleDateString("pt-BR"),hm(j.inicio_real||j.inicio),hm(j.fim_real||j.fim),j.marca||cliNome(j.cliente_id)||"",j.plataforma||"",nome(j.principal_id)||"",nome(j.operador_id)||"",nf(hh,1),j.gmv!=null?nf(j.gmv,2):"",j.gmv&&hh?nf(j.gmv/hh,2):"",j.pedidos??"",d.itens??"",d.views??"",d.pico??"",d.seguidores??"",d.nota??"",d.obs||""]})];
   const rows=L.map(j=>{const d=D(j),hh=hrs(j);return `<tr data-act="job" data-id="${j.id}"><td data-l="Data">${new Date(j.inicio).toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit"})}<div class="s">${hm(j.inicio_real||j.inicio)}–${hm(j.fim_real||j.fim)} · ${nf(hh,1)} h</div></td>
     <td class="m0"><div class="t">${esc(j.marca||cliNome(j.cliente_id)||"")}${platTag(j)}</div><div class="s">${jn(j.numero)}${j.principal_id?" · "+esc(nome(j.principal_id)):""}${j.operador_id?" · 🎛 "+esc(nome(j.operador_id)):""}</div></td>
+    <td data-l="Plataforma">${typeof platCol==="function"?platCol(j):esc(j.plataforma||"—")}</td>
     <td data-l="GMV" class="r">${j.gmv!=null?`<b>${brl(j.gmv)}</b>`:`<span class="tag w">sem GMV</span>`}</td><td data-l="GMV/h" class="r">${j.gmv&&hh?brl(j.gmv/hh):"—"}</td>
     <td data-l="Pedidos" class="r">${j.pedidos??"—"}</td><td data-l="Itens" class="r">${d.itens??"—"}</td><td data-l="Views" class="r">${d.views!=null?nf(d.views):"—"}</td><td data-l="Nota">${d.nota?"★".repeat(d.nota):"—"}${Array.isArray(d.prints)&&d.prints.length?` <span class="s">📎${d.prints.length}</span>`:""}</td></tr>`}).join("");
-  return head+`<div class="tool"><select id="rpMarca"><option value="">Todas as marcas (${marcas.length})</option>${marcas.map(m=>`<option ${m===mq?"selected":""}>${esc(m)}</option>`).join("")}</select></div>
+  return head+`<div class="tool"><select id="rpMarca"><option value="">Todas as marcas (${marcas.length})</option>${marcas.map(m=>`<option ${m===mq?"selected":""}>${esc(m)}</option>`).join("")}</select> <select id="rpPlat"><option value="">Todas as plataformas</option>${plats.map(k=>`<option value="${k}" ${k===pq?"selected":""}>${k==="sem"?"Sem plataforma":esc(pn(k))}</option>`).join("")}</select></div>
    <div class="mks">${mini("GMV",brlK(gmv),L.length+" lives","v")}${mini("Horas no ar",nf(h,1)+" h")}${mini("GMV por hora",brlK(h?gmv/h:0))}${mini("Pedidos",ped?nf(ped):"—")}${mini("Itens vendidos",it?nf(it):"—")}${mini("Melhor live",best&&best.gmv?brlK(best.gmv):"—",best&&best.gmv?(best.marca||"")+" · "+dCurta(best.inicio):"")}${sem?mini("Sem GMV lançado",sem,"veja na tabela","f"):""}</div>
-   <div class="tblw"><table class="tb"><thead><tr><th>Data</th><th>Live</th><th class="r">GMV</th><th class="r">GMV/h</th><th class="r">Pedidos</th><th class="r">Itens</th><th class="r">Views</th><th>Nota</th></tr></thead><tbody>${rows||`<tr><td colspan="8" class="muted">Nenhuma live realizada neste período.</td></tr>`}</tbody></table></div>
+   <div class="tblw"><table class="tb"><thead><tr><th>Data</th><th>Live</th><th>Plataforma</th><th class="r">GMV</th><th class="r">GMV/h</th><th class="r">Pedidos</th><th class="r">Itens</th><th class="r">Views</th><th>Nota</th></tr></thead><tbody>${rows||`<tr><td colspan="9" class="muted">Nenhuma live realizada neste período.</td></tr>`}</tbody></table></div>
    <div class="small muted" style="margin-top:8px">Só lives marcadas como realizadas. Clique numa live para ver ou lançar o desempenho.</div>`};
-document.addEventListener("change",e=>{if(e.target.id!=="rpMarca")return;S.rp.marca=e.target.value;render()});
+document.addEventListener("change",e=>{if(e.target.id==="rpMarca"){S.rp.marca=e.target.value;render()}else if(e.target.id==="rpPlat"){S.rp.plat=e.target.value;render()}});
 const _resumo92=openJobResumo;openJobResumo=function(id){_resumo92.apply(this,arguments);const b=$('#sheetIn [data-act="dsIr"]');if(b&&!$("#sheetIn [data-act=dsRel]"))b.insertAdjacentHTML("afterend",` <button type="button" class="btn sm" data-act="dsRel">Ver relatório</button>`)};
 document.addEventListener("click",e=>{const a=e.target.closest('[data-act="dsRel"]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();closeSheet();S.rp.tab="lives";S.tab="relatorios";render();window.scrollTo(0,0)},true);
 
