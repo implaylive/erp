@@ -2641,8 +2641,9 @@ document.addEventListener("drop",async e=>{const d=e.target.closest&&e.target.cl
 
 VIEWS.pessoa=VPessoa;
 /* ================= v13 · VERSÃO DO SISTEMA + LER CONDIÇÕES DE ARQUIVOS ================= */
-const APP_VERSAO="115";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="07/12/2026";
+const APP_VERSAO="116";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="07/12/2026";
 const NOVIDADES=[
+ ["116","07/12","🧾 Pagamento seller › Detalhado / PDF: para cada seller, todas as lives do mês (data, marca, plataforma, horário, horas, valor vendido e comissão) e o cálculo do valor lançado."],
  ["115","07/12","🖨 Financeiro › Pagamento seller: escolha o mês e clique em Relatório / PDF para imprimir ou salvar o que pagar a cada seller, com o detalhe do cálculo e campo para marcar pago."],
  ["114","03/12","📌 Regras importantes do cliente + sellers não recomendadas: na ficha do cliente (Editar) o sócio escreve as regras e marca quem não deve fazer as lives daquela marca, com motivo. As regras aparecem na Central e na tela da live; ao escolher uma seller não recomendada aparece um aviso pedindo confirmação, a live ganha a etiqueta 🚫 e o Painel avisa."],
  ["113","03/12","💸 Financeiro › Pagamento seller: só os pagamentos de seller, com lista para escolher todas ou uma seller, filtros A pagar / Pagos / Tudo, totais, botão ✓ Paguei hoje e atalho para calcular o mês."],
@@ -5574,6 +5575,51 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act]");if(
       <table><tr><th>Seller · como foi calculado</th><th>Vencimento</th><th class="n">Valor</th><th>Pago</th></tr>${rows}
       <tr class="t"><td>TOTAL</td><td></td><td class="n">${brl(tot)}</td><td></td></tr></table></body></html>`;
     const w=window.open("","_blank");if(!w)return toast("Libere pop-ups para abrir o relatório",true);w.document.write(html);w.document.close();setTimeout(()=>{try{w.print()}catch(x){}},400)},true);
+})();
+
+/* ===== v116 · Pagamento seller: relatório detalhado (live por live) ===== */
+(function(){
+  const nomeMes=m=>{const [a,b]=m.split("-");return ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"][+b-1]+"/"+a};
+  const ymOf=f=>(f.competencia||f.vencimento||"").slice(0,7);
+  function membroDe(f){const c=String(f.contraparte||"").toLowerCase().trim();const sel=S.membros.filter(m=>m.papel==="seller");
+    return sel.find(m=>String(m.nome||"").toLowerCase()===c)||sel.find(m=>{const a=String(m.nome||"").toLowerCase().split(" ")[0],b=c.split(" ")[0];return a&&a===b})||null}
+  function livesDe(id,mes){const [y,mm]=mes.split("-").map(Number);const a=new Date(y,mm-1,1),b=new Date(y,mm,1);const out=[];
+    (S.jobs||[]).forEach(j=>{if(j.status==="cancelado"||j.modalidade==="aluguel")return;const d=new Date(j.inicio);if(d<a||d>=b)return;
+      const f=j.fechamento;let ids=null;if(f&&f.realizada&&Array.isArray(f.sellers)&&f.sellers.length)ids=f.sellers.filter(s=>s.status!=="faltou").map(s=>s.id);
+      if(!ids||!ids.length)ids=j.principal_id?[j.principal_id]:[];if(ids.includes(id))out.push({j,sh:1/ids.length,dupla:ids.length>1})});
+    return out.sort((p,q)=>new Date(p.j.inicio)-new Date(q.j.inicio))}
+  const n2=v=>nf(v,2);
+  const css=`body{font-family:Arial,sans-serif;font-size:9pt;color:#1d1d24;margin:10mm}h1{font-size:16pt;margin:0}.s{color:#666;margin:1.5mm 0 4mm}
+    h2{font-size:11.5pt;background:#6b2bd9;color:#fff;padding:1.8mm 3mm;border-radius:1.5mm;margin:5mm 0 2mm;display:flex;justify-content:space-between}
+    table{width:100%;border-collapse:collapse}th{background:#efe8fc;text-align:left;padding:1.4mm 2mm;border-bottom:1.5px solid #6b2bd9;font-size:8.5pt}
+    td{padding:1.2mm 2mm;border-bottom:1px solid #e6e6ee;vertical-align:top}.n{text-align:right;white-space:nowrap}tr{break-inside:avoid}
+    tr.t td{font-weight:bold;background:#f7f4fd;border-top:1.5px solid #6b2bd9}.o{font-size:7.5pt;color:#777}.w{color:#a35b00}
+    .calc{margin:2mm 0 0;padding:2mm 3mm;background:#f1f9f3;border-left:3px solid #17733a}.ck{width:7mm;height:5mm;border:1px solid #999;display:inline-block}
+    @media print{.np{display:none}@page{size:A4 landscape;margin:10mm}}`;
+  document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest('[data-act="psDet"]');if(!b)return;e.preventDefault();e.stopPropagation();
+    const w=window.open("","_blank");if(!w)return toast("Libere pop-ups para abrir o relatório",true);w.document.write("Carregando…");
+    if(!S.pagReg&&typeof pagRegLoad==="function"){try{await pagRegLoad()}catch(x){}}
+    const noMes=f=>!S.ps.mes||ymOf(f)===S.ps.mes;
+    const L=psLista().filter(noMes).filter(f=>psMatch(f,S.ps.seller));const V=(S.ps.st==="pagar"?L.filter(f=>!f.pago_em):S.ps.st==="pagos"?L.filter(f=>f.pago_em):L).sort((a,b)=>(Number(b.valor)||0)-(Number(a.valor)||0));
+    if(!V.length){w.close();return toast("Nada para imprimir com esses filtros",true)}
+    const tot=V.reduce((t,f)=>t+(Number(f.valor)||0),0);
+    const secs=V.map(f=>{const m=membroDe(f);const mes=ymOf(f);const r=m&&typeof pagRegra==="function"?pagRegra(m):{perc:1};const pc=Number(r.perc)||0;
+      const LV=m&&mes?livesDe(m.id,mes):[];let H=0,G=0,C=0,sem=0;
+      const rows=LV.map(({j,sh,dupla})=>{const h=hrs(j),g=j.gmv==null?null:(Number(j.gmv)||0)*sh;H+=h;if(g==null)sem++;else{G+=g;C+=g*pc/100}
+        const real=!!(j.inicio_real&&j.fim_real);
+        return `<tr><td>${dCurta(j.inicio)}</td><td>L-${String(j.numero||"").padStart(4,"0")}</td><td>${esc(j.marca||"—")}</td><td>${esc(PLAT_NOME&&PLAT_NOME[platKey(j)]||j.plataforma||"—")}</td><td>${hm(j.inicio_real||j.inicio)}–${hm(j.fim_real||j.fim)}${real?"":' <span class="o">(agendado)</span>'}</td><td class="n">${n2(h)}</td><td class="n">${g==null?'<span class="w">sem resultado</span>':n2(g)+(dupla?' <span class="o">(dividida)</span>':"")}</td><td class="n">${g==null?"—":n2(g*pc/100)}</td><td>${j.status==="realizado"?"realizada":esc(j.status||"")}</td></tr>`}).join("");
+      const det=String(f.descricao||"").split(":").slice(1).join(":").replace(/\s*\((tabela do Pedro|pelo ERP)[^)]*\)\s*$/,"").trim()||esc(f.descricao||"");
+      return `<h2><span>${esc(f.contraparte||"—")}</span><span>${brl(f.valor)}</span></h2>
+       ${LV.length?`<table><tr><th>Data</th><th>Live</th><th>Marca</th><th>Plataforma</th><th>Horário</th><th class="n">Horas</th><th class="n">Vendido (R$)</th><th class="n">${nf(pc,pc%1?1:0)}% (R$)</th><th>Situação</th></tr>${rows}
+       <tr class="t"><td colspan="5">${LV.length} lives no ERP${sem?` · ${sem} sem resultado`:""}</td><td class="n">${n2(H)}</td><td class="n">${n2(G)}</td><td class="n">${n2(C)}</td><td></td></tr></table>`:`<div class="o">Nenhuma live dessa seller no ERP neste mês.</div>`}
+       <div class="calc"><b>Lançado:</b> ${esc(det)} = <b>${brl(f.valor)}</b> · vence ${f.vencimento?dCurta(f.vencimento):"—"} · ${f.pago_em?"✓ pago "+dCurta(f.pago_em):'pago <span class="ck"></span>'}</div>`}).join("");
+    const tit=`Detalhamento do pagamento das sellers · ${S.ps.mes?nomeMes(S.ps.mes):"todos os meses"}${S.ps.seller?" · "+S.ps.seller:""}`;
+    const resumo=`<table><tr><th>Seller</th><th class="n">Valor</th></tr>${V.map(f=>`<tr><td>${esc(f.contraparte||"—")}</td><td class="n">${brl(f.valor)}</td></tr>`).join("")}<tr class="t"><td>TOTAL</td><td class="n">${brl(tot)}</td></tr></table>`;
+    const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(tit)}</title><style>${css}</style></head><body>
+      <div class="np" style="margin-bottom:4mm"><button onclick="print()">🖨 Imprimir / Salvar PDF</button></div>
+      <h1>IMPlay · ${esc(tit)}</h1><div class="s">Lives e vendas como estão no ERP · valor a pagar = lançado no Financeiro · gerado em ${new Date().toLocaleDateString("pt-BR")}</div>${resumo}${secs}</body></html>`;
+    w.document.open();w.document.write(html);w.document.close()},true);
+  const _psView2=psView;psView=function(subs){return _psView2(subs).replace('<button class="btn sm p" data-act="psPrint">🖨 Relatório / PDF</button>','<button class="btn sm p" data-act="psPrint">🖨 Resumo / PDF</button><button class="btn sm p" data-act="psDet">🧾 Detalhado / PDF</button>')};
 })();
 
 if(!orcPreviewBoot())boot();
