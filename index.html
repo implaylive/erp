@@ -2641,8 +2641,9 @@ document.addEventListener("drop",async e=>{const d=e.target.closest&&e.target.cl
 
 VIEWS.pessoa=VPessoa;
 /* ================= v13 · VERSÃO DO SISTEMA + LER CONDIÇÕES DE ARQUIVOS ================= */
-const APP_VERSAO="116";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="07/12/2026";
+const APP_VERSAO="117";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="07/12/2026";
 const NOVIDADES=[
+ ["117","07/12","💰 Financeiro › A receber: tudo que cada cliente deve (fixo e comissão), vencidos, ✓ Recebido hoje e relatórios Resumo / Detalhado em PDF, com as lives de cada cliente."],
  ["116","07/12","🧾 Pagamento seller › Detalhado / PDF: para cada seller, todas as lives do mês (data, marca, plataforma, horário, horas, valor vendido e comissão) e o cálculo do valor lançado."],
  ["115","07/12","🖨 Financeiro › Pagamento seller: escolha o mês e clique em Relatório / PDF para imprimir ou salvar o que pagar a cada seller, com o detalhe do cálculo e campo para marcar pago."],
  ["114","03/12","📌 Regras importantes do cliente + sellers não recomendadas: na ficha do cliente (Editar) o sócio escreve as regras e marca quem não deve fazer as lives daquela marca, com motivo. As regras aparecem na Central e na tela da live; ao escolher uma seller não recomendada aparece um aviso pedindo confirmação, a live ganha a etiqueta 🚫 e o Painel avisa."],
@@ -5620,6 +5621,72 @@ document.addEventListener("click",e=>{const a=e.target.closest("[data-act]");if(
       <h1>IMPlay · ${esc(tit)}</h1><div class="s">Lives e vendas como estão no ERP · valor a pagar = lançado no Financeiro · gerado em ${new Date().toLocaleDateString("pt-BR")}</div>${resumo}${secs}</body></html>`;
     w.document.open();w.document.write(html);w.document.close()},true);
   const _psView2=psView;psView=function(subs){return _psView2(subs).replace('<button class="btn sm p" data-act="psPrint">🖨 Relatório / PDF</button>','<button class="btn sm p" data-act="psPrint">🖨 Resumo / PDF</button><button class="btn sm p" data-act="psDet">🧾 Detalhado / PDF</button>')};
+})();
+
+/* ===== v117 · Financeiro › 💰 A receber (cobranças por cliente + relatórios) ===== */
+S.ar=S.ar||{cli:"",st:"receber",mes:""};
+const arLista=()=>(S.fin||[]).filter(f=>f.status==="ativo"&&f.tipo==="entrada");
+(function(){
+  const nomeMes=m=>{const [a,b]=m.split("-");return ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"][+b-1]+"/"+a};
+  const ymOf=f=>(f.competencia||f.vencimento||"").slice(0,7);
+  const hoje=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+  const venc=f=>!f.pago_em&&f.vencimento&&f.vencimento<hoje();
+  const cliDe=f=>String(f.contraparte||"—").trim();
+  const catNome=c=>c==="fixo_cliente"?"Fixo":c==="variavel_cliente"?"Comissão":"Outra";
+  const filtra=()=>{let L=arLista();if(S.ar.mes)L=L.filter(f=>ymOf(f)===S.ar.mes);if(S.ar.cli)L=L.filter(f=>cliDe(f).toLowerCase()===S.ar.cli.toLowerCase());return L};
+  const soma=a=>a.reduce((t,f)=>t+(Number(f.valor)||0),0);
+  function arView(subs){const L=filtra();const ar=L.filter(f=>!f.pago_em),rc=L.filter(f=>f.pago_em),vc=ar.filter(venc);
+    const V=(S.ar.st==="receber"?ar:S.ar.st==="recebidos"?rc:L).slice().sort((a,b)=>cliDe(a).localeCompare(cliDe(b))||String(a.vencimento||"").localeCompare(String(b.vencimento||"")));
+    const meses=[...new Set(arLista().map(ymOf).filter(Boolean))].sort().reverse();const clis=[...new Set(arLista().map(cliDe))].sort((a,b)=>a.localeCompare(b));
+    const porCli={};L.forEach(f=>{const k=cliDe(f);const x=porCli[k]=porCli[k]||{ar:0,rc:0};x[f.pago_em?"rc":"ar"]+=Number(f.valor)||0});
+    const rows=V.map(f=>`<tr data-act="fin" data-id="${f.id}"><td data-l="Vence">${f.pago_em?dCurta(f.pago_em):f.vencimento?dCurta(f.vencimento):"—"}<div class="s">${f.pago_em?"recebido":"vence"}</div></td><td class="m0"><div class="t">${esc(cliDe(f))} <span class="tag">${catNome(f.categoria)}</span></div><div class="s">${esc(f.descricao||"")}</div></td><td data-l="Situação">${f.pago_em?`<span class="tag o">recebido</span>`:venc(f)?`<span class="tag" style="background:#5a1717;color:#ffb4b4">vencido</span>`:`<span class="tag w">a receber</span>`}</td><td data-l="Valor" class="r"><b>${brl(f.valor)}</b></td><td data-l="">${!f.pago_em&&isSocio()?`<button class="btn sm" data-act="arRec" data-id="${f.id}">✓ Recebido hoje</button>`:""}</td></tr>`).join("");
+    const resumo=Object.entries(porCli).filter(([k,x])=>x.ar>0).sort((a,b)=>b[1].ar-a[1].ar).map(([k,x])=>`<button class="btn sm" data-act="arCli" data-v="${esc(k)}"><span>${esc(k)}</span>&nbsp;·&nbsp;<b>${brl(x.ar)}</b></button>`).join("");
+    return subs+`<div class="tool"><select id="arMes"><option value="">Todos os meses</option>${meses.map(m=>`<option value="${m}" ${S.ar.mes===m?"selected":""}>${nomeMes(m)}</option>`).join("")}</select>
+     <select id="arCli"><option value="">Todos os clientes</option>${clis.map(n=>`<option ${n===S.ar.cli?"selected":""}>${esc(n)}</option>`).join("")}</select>
+     <div class="chips" style="margin:0">${[["receber","A receber",ar.length],["recebidos","Recebidos",rc.length],["tudo","Tudo",L.length]].map(([k,l,n])=>`<button data-act="arSt" data-v="${k}" class="${S.ar.st===k?"on":""}">${l} <span class="muted">${n}</span></button>`).join("")}</div>
+     <button class="btn sm p" data-act="arPrint">🖨 Resumo / PDF</button><button class="btn sm p" data-act="arDet">🧾 Detalhado / PDF</button>${isSocio()?`<button class="btn sm" data-act="finNovo" data-tipo="entrada" data-cat="variavel_cliente">+ Cobrança avulsa</button>`:""}</div>
+    <div class="mks">${mini("A receber",brl(soma(ar)),ar.length+" cobranças","v")}${mini("Vencido",brl(soma(vc)),vc.length+" cobranças")}${mini("Recebido",brl(soma(rc)),rc.length+" cobranças")}${mini("Total",brl(soma(L)))}</div>
+    ${!S.ar.cli&&resumo?`<div class="chips" style="flex-wrap:wrap;margin:6px 0 10px">${resumo}</div>`:""}
+    <div class="tblw"><table class="tb"><thead><tr><th>Data</th><th>Cliente</th><th>Situação</th><th class="r">Valor</th><th></th></tr></thead><tbody>${rows||`<tr><td colspan="5" class="muted">Nenhuma cobrança aqui.</td></tr>`}</tbody></table></div>
+    <div class="small muted" style="margin-top:8px">Fixo = mensalidade do contrato · Comissão = % sobre o vendido nas lives. Clique numa cobrança para editar valor ou vencimento.</div>`}
+  const _vFin117=VIEWS.fin;VIEWS.fin=()=>{const n=arLista().filter(f=>!f.pago_em).length;
+    const chip=on=>`<button data-act="fchip" data-f="finSub" data-v="receber" class="${on?"on":""}">💰 A receber${n?`<span class="c">${n}</span>`:""}</button>`;
+    const ins=(h,on)=>h.replace(/(<button data-act="fchip" data-f="finSub" data-v="sellers")/,chip(on)+"$1");
+    if(S.finSub!=="receber")return ins(_vFin117(),false);
+    S.finSub="fixas";let h;try{h=_vFin117()}finally{S.finSub="receber"}
+    const m=h.match(/<div class="chips">[\s\S]*?<\/div>/);const subs=m?ins(m[0].replace(/ class="on"/g,' class=""'),true):"";
+    return arView(subs)};
+  document.addEventListener("change",e=>{const id=e.target&&e.target.id;if(id==="arMes"){S.ar.mes=e.target.value;render()}else if(id==="arCli"){S.ar.cli=e.target.value;render()}},true);
+  const css=`body{font-family:Arial,sans-serif;font-size:9pt;color:#1d1d24;margin:10mm}h1{font-size:16pt;margin:0}.s{color:#666;margin:1.5mm 0 4mm}
+    h2{font-size:11.5pt;background:#6b2bd9;color:#fff;padding:1.8mm 3mm;border-radius:1.5mm;margin:5mm 0 2mm;display:flex;justify-content:space-between}
+    h3{font-size:9.5pt;color:#6b2bd9;margin:3mm 0 1mm}table{width:100%;border-collapse:collapse}th{background:#efe8fc;text-align:left;padding:1.4mm 2mm;border-bottom:1.5px solid #6b2bd9;font-size:8.5pt}
+    td{padding:1.2mm 2mm;border-bottom:1px solid #e6e6ee;vertical-align:top}.n{text-align:right;white-space:nowrap}tr{break-inside:avoid}
+    tr.t td{font-weight:bold;background:#f7f4fd;border-top:1.5px solid #6b2bd9}.o{font-size:7.5pt;color:#777}.w{color:#a35b00}.r{color:#b42318;font-weight:bold}
+    .ck{width:7mm;height:5mm;border:1px solid #999;display:inline-block}@media print{.np{display:none}@page{size:A4 landscape;margin:10mm}}`;
+  const pagina=(tit,corpo)=>`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(tit)}</title><style>${css}</style></head><body><div class="np" style="margin-bottom:4mm"><button onclick="print()">🖨 Imprimir / Salvar PDF</button></div><h1>IMPlay · ${esc(tit)}</h1><div class="s">Gerado em ${new Date().toLocaleDateString("pt-BR")}</div>${corpo}</body></html>`;
+  const sit=f=>f.pago_em?"✓ recebido "+dCurta(f.pago_em):venc(f)?'<span class="r">vencido</span>':'<span class="ck"></span>';
+  function livesCli(cli,mes){if(!mes)return [];const [y,mm]=mes.split("-").map(Number);const a=new Date(y,mm-1,1),b=new Date(y,mm,1);const c=cli.toLowerCase();
+    return (S.jobs||[]).filter(j=>{if(j.status==="cancelado"||j.modalidade==="aluguel")return false;const d=new Date(j.inicio);if(d<a||d>=b)return false;
+      const cl=(S.clientes||[]).find(x=>x.id===j.cliente_id);return String(j.marca||"").toLowerCase()===c||(cl&&String(cl.marca||"").toLowerCase()===c)}).sort((p,q)=>new Date(p.inicio)-new Date(q.inicio))}
+  const selNome=j=>{const f=j.fechamento;let ids=f&&f.realizada&&Array.isArray(f.sellers)&&f.sellers.length?f.sellers.map(s=>s.id):j.principal_id?[j.principal_id]:[];return ids.map(id=>(S.membros.find(m=>m.id===id)||{}).nome||"").filter(Boolean).map(n=>n.split(" ")[0]).join(" + ")||"—"};
+  document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("[data-act]");if(!a)return;const act=a.dataset.act;if(!["arSt","arRec","arCli","arPrint","arDet"].includes(act))return;e.preventDefault();e.stopImmediatePropagation();
+    if(act==="arSt"){S.ar.st=a.dataset.v;return render()}
+    if(act==="arCli"){S.ar.cli=a.dataset.v;return render()}
+    if(act==="arRec"){const f=S.fin.find(x=>x.id===a.dataset.id);if(!f)return;if(!confirm(`Marcar como recebido hoje: ${cliDe(f)} ${brl(f.valor)}?`))return;run(db.from("imp_fin").update({pago_em:hoje()}).eq("id",f.id),"Marcado como recebido ✅").then(()=>refresh()).catch(()=>{});return}
+    const L=filtra();const V=S.ar.st==="receber"?L.filter(f=>!f.pago_em):S.ar.st==="recebidos"?L.filter(f=>f.pago_em):L;
+    if(!V.length)return toast("Nada para imprimir com esses filtros",true);
+    const g={};V.forEach(f=>{(g[cliDe(f)]=g[cliDe(f)]||[]).push(f)});const cl=Object.entries(g).sort((p,q)=>soma(q[1])-soma(p[1]));
+    const tit=`A receber dos clientes · ${S.ar.mes?nomeMes(S.ar.mes):"todos os meses"}${S.ar.cli?" · "+S.ar.cli:""}`;
+    const resumo=`<table><tr><th>Cliente</th><th class="n">Fixo</th><th class="n">Comissão</th><th class="n">Outros</th><th class="n">A receber</th><th class="n">Recebido</th><th class="n">Total</th></tr>${cl.map(([k,fs])=>{const c=t=>soma(fs.filter(f=>f.categoria===t));return `<tr><td><b>${esc(k)}</b>${fs.some(venc)?' <span class="r">· vencido</span>':""}</td><td class="n">${brl(c("fixo_cliente"))}</td><td class="n">${brl(c("variavel_cliente"))}</td><td class="n">${brl(soma(fs.filter(f=>!["fixo_cliente","variavel_cliente"].includes(f.categoria))))}</td><td class="n"><b>${brl(soma(fs.filter(f=>!f.pago_em)))}</b></td><td class="n">${brl(soma(fs.filter(f=>f.pago_em)))}</td><td class="n">${brl(soma(fs))}</td></tr>`}).join("")}
+      <tr class="t"><td>TOTAL</td><td class="n">${brl(soma(V.filter(f=>f.categoria==="fixo_cliente")))}</td><td class="n">${brl(soma(V.filter(f=>f.categoria==="variavel_cliente")))}</td><td class="n">${brl(soma(V.filter(f=>!["fixo_cliente","variavel_cliente"].includes(f.categoria))))}</td><td class="n">${brl(soma(V.filter(f=>!f.pago_em)))}</td><td class="n">${brl(soma(V.filter(f=>f.pago_em)))}</td><td class="n">${brl(soma(V))}</td></tr></table>`;
+    let corpo=resumo;
+    if(act==="arDet"){corpo+=cl.map(([k,fs])=>{const mes=S.ar.mes||ymOf(fs[0]);const LV=livesCli(k,mes);let H=0,G=0,sem=0;
+      const lr=LV.map(j=>{const h=hrs(j);H+=h;if(j.gmv==null)sem++;else G+=Number(j.gmv)||0;const real=!!(j.inicio_real&&j.fim_real);
+        return `<tr><td>${dCurta(j.inicio)}</td><td>L-${String(j.numero||"").padStart(4,"0")}</td><td>${esc((PLAT_NOME&&PLAT_NOME[platKey(j)])||j.plataforma||"—")}</td><td>${hm(j.inicio_real||j.inicio)}–${hm(j.fim_real||j.fim)}${real?"":' <span class="o">(agendado)</span>'}</td><td class="n">${nf(h,2)}</td><td class="n">${j.gmv==null?'<span class="w">sem resultado</span>':nf(j.gmv,2)}</td><td>${esc(selNome(j))}</td><td>${j.status==="realizado"?"realizada":esc(j.status||"")}</td></tr>`}).join("");
+      return `<h2><span>${esc(k)}</span><span>${brl(soma(fs))}</span></h2>
+        <h3>Cobranças</h3><table><tr><th>Tipo</th><th>Como foi calculado</th><th>Vencimento</th><th class="n">Valor</th><th>Recebido</th></tr>${fs.map(f=>`<tr><td>${catNome(f.categoria)}</td><td>${esc(String(f.descricao||"").replace(/^[^–]*–\s*/,"").replace(/\s*·\s*fechamento.*$/,""))}</td><td>${f.vencimento?dCurta(f.vencimento):"—"}</td><td class="n"><b>${brl(f.valor)}</b></td><td>${sit(f)}</td></tr>`).join("")}</table>
+        <h3>Lives de ${nomeMes(mes)}</h3>${LV.length?`<table><tr><th>Data</th><th>Live</th><th>Plataforma</th><th>Horário</th><th class="n">Horas</th><th class="n">Vendido (R$)</th><th>Seller</th><th>Situação</th></tr>${lr}<tr class="t"><td colspan="4">${LV.length} lives${sem?` · ${sem} sem resultado`:""}</td><td class="n">${nf(H,2)}</td><td class="n">${nf(G,2)}</td><td colspan="2"></td></tr></table>`:'<div class="o">Nenhuma live desse cliente no ERP neste mês.</div>'}`}).join("")}
+    const w=window.open("","_blank");if(!w)return toast("Libere pop-ups para abrir o relatório",true);w.document.write(pagina(tit,corpo));w.document.close()},true);
 })();
 
 if(!orcPreviewBoot())boot();
