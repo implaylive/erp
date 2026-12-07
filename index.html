@@ -2641,8 +2641,9 @@ document.addEventListener("drop",async e=>{const d=e.target.closest&&e.target.cl
 
 VIEWS.pessoa=VPessoa;
 /* ================= v13 · VERSÃO DO SISTEMA + LER CONDIÇÕES DE ARQUIVOS ================= */
-const APP_VERSAO="114";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="01/12/2026";
+const APP_VERSAO="115";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="07/12/2026";
 const NOVIDADES=[
+ ["115","07/12","🖨 Financeiro › Pagamento seller: escolha o mês e clique em Relatório / PDF para imprimir ou salvar o que pagar a cada seller, com o detalhe do cálculo e campo para marcar pago."],
  ["114","03/12","📌 Regras importantes do cliente + sellers não recomendadas: na ficha do cliente (Editar) o sócio escreve as regras e marca quem não deve fazer as lives daquela marca, com motivo. As regras aparecem na Central e na tela da live; ao escolher uma seller não recomendada aparece um aviso pedindo confirmação, a live ganha a etiqueta 🚫 e o Painel avisa."],
  ["113","03/12","💸 Financeiro › Pagamento seller: só os pagamentos de seller, com lista para escolher todas ou uma seller, filtros A pagar / Pagos / Tudo, totais, botão ✓ Paguei hoje e atalho para calcular o mês."],
  ["112","03/12","💰 Relatórios › Pagar sellers: escolha o mês e veja, por seller, dias trabalhados, fins de semana, lives, GMV, fixo (mensal ou diária), comissão (% do GMV), bônus de fim de semana, já pago e a pagar. Clique na seller para ver as lives que entraram na conta. ⚙️ Regras de pagamento por seller e botão para lançar em A pagar no Financeiro."],
@@ -5540,6 +5541,41 @@ const _jobRow114=jobRow;jobRow=function(j){const h=_jobRow114(j);const v=crVet(j
 const _pend114=pendencias;pendencias=function(){const o=_pend114();const n=S.jobs.filter(j=>j.status!=="cancelado"&&new Date(j.fim)>=new Date()&&crVet(j.cliente_id,j.principal_id)!==undefined).length;
   if(n&&isSocio())o.push({t:`${n} ${n>1?"lives com seller não recomendada":"live com seller não recomendada"} pelo cliente`,v:"",act:"tab",a:'data-v="jobs"'});return o};
 document.addEventListener("click",e=>{const a=e.target.closest("[data-act]");if(!a)return;if(a.dataset.act==="crEd"){e.preventDefault();e.stopImmediatePropagation();crEditar(a.dataset.id)}else if(a.dataset.act==="crSalvar"){e.preventDefault();e.stopImmediatePropagation();crSalvar().catch(()=>{})}},true);
+/* ===== v115 · Pagamento seller: filtro por mês + relatório para imprimir/PDF ===== */
+(function(){
+  const _psLista=psLista;const noMes=f=>{const m=S.ps&&S.ps.mes;return !m||(f.competencia||f.vencimento||"").slice(0,7)===m};
+  const mesesPs=()=>[...new Set(_psLista().map(f=>(f.competencia||f.vencimento||"").slice(0,7)).filter(Boolean))].sort().reverse();
+  const nomeMes=m=>{const [a,b]=m.split("-");return ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"][+b-1]+"/"+a};
+  const _psView=psView;
+  psView=function(subs){const F=S.fin;let h;S.fin=(F||[]).filter(f=>!(f.tipo==="saida"&&f.categoria==="seller")||noMes(f));try{h=_psView(subs)}finally{S.fin=F}
+    const ms=mesesPs();
+    const sel=`<select id="psMes"><option value="">Todos os meses</option>${ms.map(m=>`<option value="${m}" ${S.ps.mes===m?"selected":""}>${nomeMes(m)}</option>`).join("")}</select>`;
+    h=h.replace('<select id="psSel">',sel+'<select id="psSel">');
+    h=h.replace('<button class="btn sm" data-act="psCalc">','<button class="btn sm p" data-act="psPrint">🖨 Relatório / PDF</button><button class="btn sm" data-act="psCalc">');
+    return h};
+  document.addEventListener("change",e=>{if(e.target&&e.target.id==="psMes"){S.ps.mes=e.target.value;render()}},true);
+  function partes(d){d=String(d||"");const g=re=>{const m=d.match(re);return m?m[1]:""};
+    return {fixo:g(/fixo[^R]*R\$\s*([\d.,]+)/i),com:g(/(?:1%|3%|comissão)[^R]*R\$\s*([\d.,]+)/i),fds:g(/(?:fds|bônus)[^R]*R\$\s*([\d.,]+)/i),pago:g(/já pago R\$\s*([\d.,]+)/i),det:(d.split(":").slice(1).join(":")||d).replace(/\s*\((tabela do Pedro|pelo ERP)[^)]*\)\s*$/,"").trim()}}
+  document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('[data-act="psPrint"]');if(!b)return;e.preventDefault();e.stopPropagation();
+    const L=psLista().filter(noMes).filter(f=>psMatch(f,S.ps.seller));const V=S.ps.st==="pagar"?L.filter(f=>!f.pago_em):S.ps.st==="pagos"?L.filter(f=>f.pago_em):L;
+    if(!V.length)return toast("Nada para imprimir com esses filtros",true);
+    V.sort((a,b)=>(Number(b.valor)||0)-(Number(a.valor)||0));
+    const tot=V.reduce((t,f)=>t+(Number(f.valor)||0),0);
+    const tit=`Pagamento das sellers · ${S.ps.mes?nomeMes(S.ps.mes):"todos os meses"}${S.ps.seller?" · "+S.ps.seller:""}`;
+    const rows=V.map(f=>{const p=partes(f.descricao);return `<tr><td><b>${esc(f.contraparte||"—")}</b><div class="o">${esc(p.det)}</div></td><td>${f.vencimento?dCurta(f.vencimento):"—"}</td><td class="n"><b>${brl(f.valor)}</b></td><td>${f.pago_em?"✓ pago "+dCurta(f.pago_em):'<span class="ck"></span>'}</td></tr>`}).join("");
+    const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(tit)}</title><style>
+      body{font-family:Arial,sans-serif;font-size:10pt;color:#1d1d24;margin:12mm}h1{font-size:17pt;margin:0}.s{color:#666;margin:2mm 0 5mm}
+      table{width:100%;border-collapse:collapse}th{background:#efe8fc;text-align:left;padding:2mm;border-bottom:1.5px solid #6b2bd9;font-size:9pt}
+      td{padding:2mm;border-bottom:1px solid #e3e3ea;vertical-align:top}.n{text-align:right;white-space:nowrap}.o{font-size:8.5pt;color:#555;margin-top:1mm}
+      tr.t td{font-weight:bold;border-top:2px solid #6b2bd9;background:#f7f4fd}.ck{width:7mm;height:5mm;border:1px solid #999;display:inline-block}
+      @media print{.np{display:none}}</style></head><body>
+      <div class="np" style="margin-bottom:4mm"><button onclick="print()">🖨 Imprimir / Salvar PDF</button></div>
+      <h1>IMPlay · ${esc(tit)}</h1><div class="s">${V.length} seller(s) · gerado em ${new Date().toLocaleDateString("pt-BR")}</div>
+      <table><tr><th>Seller · como foi calculado</th><th>Vencimento</th><th class="n">Valor</th><th>Pago</th></tr>${rows}
+      <tr class="t"><td>TOTAL</td><td></td><td class="n">${brl(tot)}</td><td></td></tr></table></body></html>`;
+    const w=window.open("","_blank");if(!w)return toast("Libere pop-ups para abrir o relatório",true);w.document.write(html);w.document.close();setTimeout(()=>{try{w.print()}catch(x){}},400)},true);
+})();
+
 if(!orcPreviewBoot())boot();
 </script>
 <script>
