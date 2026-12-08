@@ -108,8 +108,9 @@ const LOGO_LIMA="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAWgAAACJCAYAAAABi
 "use strict";
 const SB_URL="https://agdqlnaedojcgivwluty.supabase.co";
 const SB_KEY="sb_publishable_PKGxxrfpduzI7xY1_DWQyQ_cnJA9isP";
+const REC_SENHA=/type=recovery/.test(location.hash+location.search);
 const db=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"implay-seller-auth"}});
-const TERMO_VERSAO="v4-2026-10";const APP_VERSAO="12";
+const TERMO_VERSAO="v4-2026-10";const APP_VERSAO="13";
 async function checaVersao(){try{const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const t=await r.text();const m=t.match(/APP_VERSAO="([^"]+)"/);
   if(m&&m[1]!==APP_VERSAO&&!document.getElementById("novaVer")){const d=document.createElement("div");d.id="novaVer";d.innerHTML=`<b>Versão ${m[1]} disponível</b> <button class="btn p" style="padding:6px 14px;width:auto" onclick="location.reload()">Atualizar</button>`;d.style.cssText="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:90;background:#111;border:1px solid var(--volt);border-radius:99px;padding:8px 10px 8px 16px;display:flex;gap:10px;align-items:center;font-size:13px;color:#fff";document.body.appendChild(d)}}catch(e){}}
 setInterval(checaVersao,5*60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checaVersao()});setTimeout(checaVersao,8000);
@@ -139,16 +140,36 @@ function renderLogin(msg,modo){
   <div class="fld"><label>Senha ${modo==="criar"?"(mínimo 6)":""}</label><input type="password" name="senha" required minlength="6" autocomplete="${modo==="criar"?"new-password":"current-password"}"></div>
   ${msg?`<div class="warnbox">${esc(msg)}</div>`:""}
   <button class="btn p" style="margin-top:16px">${modo==="criar"?"Criar conta":"Entrar"}</button>
-  <button type="button" class="btn" style="margin-top:8px" id="alt">${modo==="criar"?"Já tenho conta":"Criar conta nova"}</button></form>
+  <button type="button" class="btn" style="margin-top:8px" id="alt">${modo==="criar"?"Já tenho conta":"Criar conta nova"}</button>
+  ${modo==="criar"?"":`<a href="#" id="esqueci" class="small" style="display:block;text-align:center;margin-top:14px;color:var(--mut,#A3A3AB)">Esqueci a senha</a>`}</form>
   <p class="small muted" style="text-align:center">Aqui você vê as lives da IMPlay e escolhe as que quiser fazer.</p></div>`;
   $("#alt").onclick=()=>renderLogin("",modo==="criar"?"":"criar");
+  const esq=$("#esqueci");if(esq)esq.onclick=async ev=>{ev.preventDefault();let em=($("#lf").email.value||"").trim();
+    if(!/@/.test(em))em=(prompt("Digite o seu e-mail de acesso:")||"").trim();if(!/@/.test(em))return;
+    esq.textContent="Enviando…";const {error}=await db.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});
+    if(error)return renderLogin(/rate|limit|seconds/i.test(error.message)?"Já mandamos um link há pouco. Veja seu e-mail (e o spam) e use o mais recente. Para pedir outro, espere alguns minutos.":"Não deu para enviar: "+error.message);
+    renderLogin("Pronto! Enviamos um link para "+em+". Abra o e-mail (veja o spam também) e toque no link para criar a senha nova.")};
   $("#lf").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const email=f.get("email"),password=f.get("senha");
     const r=modo==="criar"?await db.auth.signUp({email,password}):await db.auth.signInWithPassword({email,password});
     if(r.error)return renderLogin(/Invalid/.test(r.error.message)?"E-mail ou senha errados.":/registered/.test(r.error.message)?"Este e-mail já tem conta. Toque em 'Já tenho conta'.":r.error.message,modo);
     boot()};
 }
+let REC_ATIVO=REC_SENHA;
+function renderNovaSenha(msg){
+  $("#app").innerHTML=`<div class="wrap" style="max-width:420px;margin-top:8vh"><div style="text-align:center;margin-bottom:20px"><img class="logoimg" src="${LOGO_LIMA}" alt="IMPlay"><div class="live" style="margin-top:12px">● app do seller</div></div>
+  <form class="card" id="nsf"><h3 style="font-size:18px">Criar senha nova</h3>
+  <div class="fld"><label>Senha nova (mínimo 6)</label><input type="password" name="s1" required minlength="6" autocomplete="new-password"></div>
+  <div class="fld"><label>Repita a senha</label><input type="password" name="s2" required minlength="6" autocomplete="new-password"></div>
+  ${msg?`<div class="warnbox">${esc(msg)}</div>`:""}<button class="btn p" style="margin-top:16px">Salvar senha</button></form></div>`;
+  $("#nsf").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const a=f.get("s1"),b=f.get("s2");if(a!==b)return renderNovaSenha("As duas senhas não são iguais.");
+    const {error}=await db.auth.updateUser({password:a});if(error)return renderNovaSenha(/expired|invalid|session/i.test(error.message)?"O link expirou. Volte ao login e toque em 'Esqueci a senha' de novo.":error.message);
+    REC_ATIVO=false;history.replaceState(null,"",location.pathname);boot()};
+}
+db.auth.onAuthStateChange(ev=>{if(ev==="PASSWORD_RECOVERY"&&!REC_ATIVO){REC_ATIVO=true;renderNovaSenha()}});
 async function boot(){
-  const {data:{session}}=await db.auth.getSession();if(!session)return renderLogin();
+  const {data:{session}}=await db.auth.getSession();
+  if(REC_ATIVO){if(session)return renderNovaSenha();REC_ATIVO=false;return renderLogin("O link de recuperação expirou ou já foi usado. Toque em 'Esqueci a senha' de novo.")}
+  if(!session)return renderLogin();
   S.email=session.user.email;
   const {data:me,error}=await db.rpc("imp_entrar",{p_app:"seller"});
   if(error)return renderLogin("Erro: "+erro(error));
