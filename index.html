@@ -2641,8 +2641,9 @@ document.addEventListener("drop",async e=>{const d=e.target.closest&&e.target.cl
 
 VIEWS.pessoa=VPessoa;
 /* ================= v13 · VERSÃO DO SISTEMA + LER CONDIÇÕES DE ARQUIVOS ================= */
-const APP_VERSAO="120";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="11/12/2026";
+const APP_VERSAO="121";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="11/12/2026";
 const NOVIDADES=[
+ ["121","11/12","🧾 Asaas: ao gerar cobrança o ERP pergunta o vencimento, acerta sozinho o nome do cliente (ex.: Pink → Pink Cheeks) e avisa se falta CNPJ. Novo botão 📅 Vencimento para mudar a data de um boleto já gerado (cria um novo e cancela o antigo)."],
  ["120","11/12","👤 Equipe: nova seção Administradores · acesso total — mostra quem tem acesso de sócio no ERP sem ser sócio da empresa (ex.: Diego Laure)."],
  ["119","11/12","📋 Financeiro › A receber: clique no nome do cliente para ver por que chegamos no valor — cada cobrança com a conta, as lives do mês (horas, vendido, seller), a % de comissão conferida com o ERP e PDF só daquele cliente."],
  ["118","08/12","🧾 Asaas no Financeiro › A receber: botão Gerar cobrança (boleto ou Pix, o cliente escolhe), 🔗 Link para mandar ao cliente, cancelar e baixa automática quando o cliente paga (confere a cada 30 min ou em 🔄 Atualizar pagamentos)."],
@@ -5642,7 +5643,7 @@ const arLista=()=>(S.fin||[]).filter(f=>f.status==="ativo"&&f.tipo==="entrada");
     const V=(S.ar.st==="receber"?ar:S.ar.st==="recebidos"?rc:L).slice().sort((a,b)=>cliDe(a).localeCompare(cliDe(b))||String(a.vencimento||"").localeCompare(String(b.vencimento||"")));
     const meses=[...new Set(arLista().map(ymOf).filter(Boolean))].sort().reverse();const clis=[...new Set(arLista().map(cliDe))].sort((a,b)=>a.localeCompare(b));
     const porCli={};L.forEach(f=>{const k=cliDe(f);const x=porCli[k]=porCli[k]||{ar:0,rc:0};x[f.pago_em?"rc":"ar"]+=Number(f.valor)||0});
-    const rows=V.map(f=>`<tr data-act="fin" data-id="${f.id}"><td data-l="Vence">${f.pago_em?dCurta(f.pago_em):f.vencimento?dCurta(f.vencimento):"—"}<div class="s">${f.pago_em?"recebido":"vence"}</div></td><td class="m0"><div class="t"><a href="#" data-act="arCli" data-v="${esc(cliDe(f))}" style="color:inherit;text-decoration:underline dotted" title="Ver como chegamos nesse valor">${esc(cliDe(f))}</a> <span class="tag">${catNome(f.categoria)}</span></div><div class="s">${esc(f.descricao||"")}</div></td><td data-l="Situação">${f.pago_em?`<span class="tag o">recebido</span>`:venc(f)?`<span class="tag" style="background:#5a1717;color:#ffb4b4">vencido</span>`:`<span class="tag w">a receber</span>`}</td><td data-l="Valor" class="r"><b>${brl(f.valor)}</b></td><td data-l="">${!f.pago_em&&isSocio()?`<div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">${f.asaas_id?`<span class="tag" title="Status no Asaas">${esc(asaasSt(f.asaas_status))}</span><button class="btn sm" data-act="arLink" data-id="${f.id}">🔗 Link</button><button class="btn sm" data-act="arCanc" data-id="${f.id}" title="Cancelar no Asaas">✕</button>`:`<button class="btn sm p" data-act="arCobrar" data-id="${f.id}">🧾 Gerar cobrança</button>`}<button class="btn sm" data-act="arRec" data-id="${f.id}">✓ Recebido hoje</button></div>`:f.pago_em&&f.asaas_id?`<span class="small muted">via Asaas</span>`:""}</td></tr>`).join("");
+    const rows=V.map(f=>`<tr data-act="fin" data-id="${f.id}"><td data-l="Vence">${f.pago_em?dCurta(f.pago_em):f.vencimento?dCurta(f.vencimento):"—"}<div class="s">${f.pago_em?"recebido":"vence"}</div></td><td class="m0"><div class="t"><a href="#" data-act="arCli" data-v="${esc(cliDe(f))}" style="color:inherit;text-decoration:underline dotted" title="Ver como chegamos nesse valor">${esc(cliDe(f))}</a> <span class="tag">${catNome(f.categoria)}</span></div><div class="s">${esc(f.descricao||"")}</div></td><td data-l="Situação">${f.pago_em?`<span class="tag o">recebido</span>`:venc(f)?`<span class="tag" style="background:#5a1717;color:#ffb4b4">vencido</span>`:`<span class="tag w">a receber</span>`}</td><td data-l="Valor" class="r"><b>${brl(f.valor)}</b></td><td data-l="">${!f.pago_em&&isSocio()?`<div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">${f.asaas_id?`<span class="tag" title="Status no Asaas">${esc(asaasSt(f.asaas_status))}</span><button class="btn sm" data-act="arLink" data-id="${f.id}">🔗 Link</button><button class="btn sm" data-act="arVenc" data-id="${f.id}" title="Gera boleto novo com outra data e cancela o antigo">📅 Vencimento</button><button class="btn sm" data-act="arCanc" data-id="${f.id}" title="Cancelar no Asaas">✕</button>`:`<button class="btn sm p" data-act="arCobrar" data-id="${f.id}">🧾 Gerar cobrança</button>`}<button class="btn sm" data-act="arRec" data-id="${f.id}">✓ Recebido hoje</button></div>`:f.pago_em&&f.asaas_id?`<span class="small muted">via Asaas</span>`:""}</td></tr>`).join("");
     const resumo=Object.entries(porCli).filter(([k,x])=>x.ar>0).sort((a,b)=>b[1].ar-a[1].ar).map(([k,x])=>`<button class="btn sm" data-act="arCli" data-v="${esc(k)}"><span>${esc(k)}</span>&nbsp;·&nbsp;<b>${brl(x.ar)}</b></button>`).join("");
     return subs+`<div class="tool"><select id="arMes"><option value="">Todos os meses</option>${meses.map(m=>`<option value="${m}" ${S.ar.mes===m?"selected":""}>${nomeMes(m)}</option>`).join("")}</select>
      <select id="arCli"><option value="">Todos os clientes</option>${clis.map(n=>`<option ${n===S.ar.cli?"selected":""}>${esc(n)}</option>`).join("")}</select>
@@ -5703,7 +5704,7 @@ function asaasSt(s){return ASAAS_ST[s]||("Asaas: "+(s||"gerada"))}
   async function sync(silencioso){ultSync=Date.now();const {data,error}=await db.rpc("imp_asaas_sync");if(error){if(!silencioso)toast(errMsg(error),true);return}
     if(data>0){toast(`💰 ${data} pagamento(s) recebido(s) no Asaas — baixa feita`);refresh()}else if(!silencioso)toast("Asaas conferido: nenhum pagamento novo")}
   document.addEventListener("click",async e=>{const a=e.target.closest&&e.target.closest("[data-act]");if(!a)return;const act=a.dataset.act;
-    if(!["arCobrar","arLink","arCanc","arSync"].includes(act))return;e.preventDefault();e.stopImmediatePropagation();
+    if(!["arCobrar","arVenc","arLink","arCanc","arSync"].includes(act))return;e.preventDefault();e.stopImmediatePropagation();
     if(act==="arSync")return sync(false);
     const f=(S.fin||[]).find(x=>x.id===a.dataset.id);if(!f)return;
     if(act==="arLink"){if(!f.asaas_url)return toast("Essa cobrança ainda não tem link",true);
@@ -5711,13 +5712,27 @@ function asaasSt(s){return ASAAS_ST[s]||("Asaas: "+(s||"gerada"))}
       window.open(f.asaas_url,"_blank");return}
     if(act==="arCanc"){if(!confirm(`Cancelar no Asaas a cobrança de ${f.contraparte} (${brl(f.valor)})?\nO lançamento continua no ERP como "a receber".`))return;
       const {error}=await db.rpc("imp_asaas_cancelar",{p_fin:f.id});if(error)return toast(errMsg(error),true);toast("Cobrança cancelada no Asaas");return refresh()}
-    if(act==="arCobrar"){
-      const desc=prompt(`Gerar cobrança no Asaas\n${f.contraparte} · ${brl(f.valor)} · vence ${f.vencimento?dCurta(f.vencimento):"em 3 dias"}\nO cliente escolhe boleto ou Pix.\n\nTexto que o cliente vai ver (pode editar):`,"IMPlay Live Commerce – "+limpa(f.descricao).replace(/^[^–]*–\s*/,""));
-      if(desc===null)return;a.disabled=true;a.textContent="Gerando…";
-      const {data,error}=await db.rpc("imp_asaas_cobrar",{p_fin:f.id,p_desc:desc.slice(0,500)});
-      if(error){a.disabled=false;a.textContent="🧾 Gerar cobrança";return toast(errMsg(error),true)}
+    if(act==="arCobrar"||act==="arVenc"){
+      const n=x=>String(x||"").trim().toLowerCase();const nm=n(f.contraparte);const CL=(S.clientes||[]).filter(c=>c.status!=="inativo");
+      let c=CL.find(c=>n(c.marca)===nm||n(c.empresa)===nm);
+      if(!c){const cand=CL.filter(c=>nm&&((n(c.marca)&&(n(c.marca).includes(nm)||nm.includes(n(c.marca))))||(n(c.empresa)&&n(c.empresa).includes(nm))));
+        if(cand.length!==1)return toast(`Não achei "${f.contraparte}" em Clientes${cand.length?` (há ${cand.length} parecidos)`:""}. Abra a cobrança e use o nome igual ao da marca cadastrada.`,true);
+        c=cand[0];const {error:e1}=await db.from("imp_fin").update({contraparte:c.marca}).eq("id",f.id);if(e1)return toast(e1.message,true);f.contraparte=c.marca}
+      const doc=String(c.cnpj||"").replace(/\D/g,"");
+      if(!c.asaas_id&&![11,14].includes(doc.length))return toast(`Falta o CNPJ de ${c.marca}: abra Clientes › ${c.marca}, preencha o CNPJ e tente de novo.`,true);
+      const iso=d=>d.toISOString().slice(0,10);const padrao=f.vencimento||iso(new Date(Date.now()+3*864e5));
+      const r=prompt(`${act==="arVenc"?"Mudar vencimento":"Gerar cobrança no Asaas"} · ${c.marca} · ${brl(f.valor)}\n\nVencimento (dd/mm/aaaa):`,padrao.split("-").reverse().join("/"));
+      if(r===null)return;const m=r.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);if(!m)return toast("Data inválida. Use dd/mm/aaaa",true);
+      const venc=`${m[3].length===2?"20"+m[3]:m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+      if(venc<iso(new Date()))return toast("O vencimento não pode ser no passado",true);
+      let desc="IMPlay Live Commerce – "+limpa(f.descricao).replace(/^[^–]*–\s*/,"");
+      if(act==="arCobrar"){desc=prompt(`Texto que o cliente vai ver (pode editar). O cliente escolhe boleto ou Pix.`,desc);if(desc===null)return}
+      a.disabled=true;a.textContent="Aguarde…";
+      if(act==="arVenc"&&f.asaas_id){const {error:ec}=await db.rpc("imp_asaas_cancelar",{p_fin:f.id});if(ec){a.disabled=false;a.textContent="📅 Vencimento";return toast(errMsg(ec),true)}}
+      const {data,error}=await db.rpc("imp_asaas_cobrar",{p_fin:f.id,p_desc:desc.slice(0,500),p_venc:venc});
+      if(error){a.disabled=false;a.textContent=act==="arVenc"?"📅 Vencimento":"🧾 Gerar cobrança";await refresh();return toast(errMsg(error),true)}
       if(data&&data.url){try{await navigator.clipboard.writeText(data.url)}catch(_){}}
-      toast(data&&data.ja?"Essa cobrança já existia no Asaas — link copiado":"✅ Cobrança criada no Asaas — link copiado para mandar ao cliente");
+      toast(act==="arVenc"?`✅ Vencimento mudado para ${r} — boleto novo gerado e link copiado (o antigo foi cancelado)`:data&&data.ja?"Essa cobrança já existia no Asaas — link copiado":"✅ Cobrança criada no Asaas — link copiado para mandar ao cliente");
       return refresh()}
   },true);
   const _vFin118=VIEWS.fin;VIEWS.fin=()=>{const h=_vFin118();if(S.finSub==="receber"&&isSocio()&&Date.now()-ultSync>5*60e3&&(S.fin||[]).some(f=>f.asaas_id&&!f.pago_em))setTimeout(()=>sync(true),300);return h};
