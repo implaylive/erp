@@ -2641,8 +2641,9 @@ document.addEventListener("drop",async e=>{const d=e.target.closest&&e.target.cl
 
 VIEWS.pessoa=VPessoa;
 /* ================= v13 · VERSÃO DO SISTEMA + LER CONDIÇÕES DE ARQUIVOS ================= */
-const APP_VERSAO="119";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="11/12/2026";
+const APP_VERSAO="120";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="11/12/2026";
 const NOVIDADES=[
+ ["120","11/12","👤 Equipe: nova seção Administradores · acesso total — mostra quem tem acesso de sócio no ERP sem ser sócio da empresa (ex.: Diego Laure)."],
  ["119","11/12","📋 Financeiro › A receber: clique no nome do cliente para ver por que chegamos no valor — cada cobrança com a conta, as lives do mês (horas, vendido, seller), a % de comissão conferida com o ERP e PDF só daquele cliente."],
  ["118","08/12","🧾 Asaas no Financeiro › A receber: botão Gerar cobrança (boleto ou Pix, o cliente escolhe), 🔗 Link para mandar ao cliente, cancelar e baixa automática quando o cliente paga (confere a cada 30 min ou em 🔄 Atualizar pagamentos)."],
  ["117","07/12","💰 Financeiro › A receber: tudo que cada cliente deve (fixo e comissão), vencidos, ✓ Recebido hoje e relatórios Resumo / Detalhado em PDF, com as lives de cada cliente."],
@@ -3857,7 +3858,7 @@ const _eqV44=VIEWS.equipe;VIEWS.equipe=()=>{const v=S.f.eq.view||"cards";if(v!==
   const tot=`<div class="pkpi"><div><b>${SO.length}</b>Sócios</div><div><b>${rEq.length}</b>Equipe</div><div><b>${rSe.length}</b>Sellers</div><div class="${rPe.length?"w":""}"><b>${rPe.length}</b>Aguardando</div></div>`;
   const tg=`<div class="chips" style="margin-bottom:10px"><button data-act="eqView" data-v="cards" class="on">Visão geral</button><button data-act="eqView" data-v="lista">Lista completa</button></div>`;
   return tg+tot+`<div class="tool">${qbox("eq","Buscar pessoa…")}</div><div class="hint" style="margin:-4px 0 6px">Cadastro de sellers: <b>${APP_HOST}seller/</b></div>`
-   +box("Sócios",SO.length,rSo,aviso)+box("Equipe",rEq.length,rEq)+box("Sellers",rSe.length,rSe)+box("Aguardando aprovação",rPe.length,rPe)};
+   +box("Sócios",SO.length,rSo,aviso)+box("Administradores · acesso total",soltos.filter(m=>!/^robo/i.test(m.nome||"")&&has(q,m.nome,m.email)).length,soltos.filter(m=>!/^robo/i.test(m.nome||"")&&has(q,m.nome,m.email)).map(m=>row("membro",m.id,av(m.nome,"var(--volt)"),esc(m.nome),"Administrador · não é sócio da empresa","Gestão",esc(m.cidade||"—"),esc(m.email||"—"),stM(m))))+box("Equipe",rEq.length,rEq)+box("Sellers",rSe.length,rSe)+box("Aguardando aprovação",rPe.length,rPe)};
 /* ---------- v45: Agenda + Lives em uma página ---------- */
 MENU.forEach(g=>{const i=g[1].findIndex(x=>x[0]==="agenda");if(i>=0)g[1].splice(i,1);g[1].forEach(x=>{if(x[0]==="jobs"){x[2]="Calendário e gestão";x[3]="cal"}})});
 S.liveModo=localStorage.getItem("implay-livemodo")||"cal";
