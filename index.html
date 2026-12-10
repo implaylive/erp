@@ -2641,8 +2641,9 @@ document.addEventListener("drop",async e=>{const d=e.target.closest&&e.target.cl
 
 VIEWS.pessoa=VPessoa;
 /* ================= v13 · VERSÃO DO SISTEMA + LER CONDIÇÕES DE ARQUIVOS ================= */
-const APP_VERSAO="118";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="07/12/2026";
+const APP_VERSAO="119";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="11/12/2026";
 const NOVIDADES=[
+ ["119","11/12","📋 Financeiro › A receber: clique no nome do cliente para ver por que chegamos no valor — cada cobrança com a conta, as lives do mês (horas, vendido, seller), a % de comissão conferida com o ERP e PDF só daquele cliente."],
  ["118","08/12","🧾 Asaas no Financeiro › A receber: botão Gerar cobrança (boleto ou Pix, o cliente escolhe), 🔗 Link para mandar ao cliente, cancelar e baixa automática quando o cliente paga (confere a cada 30 min ou em 🔄 Atualizar pagamentos)."],
  ["117","07/12","💰 Financeiro › A receber: tudo que cada cliente deve (fixo e comissão), vencidos, ✓ Recebido hoje e relatórios Resumo / Detalhado em PDF, com as lives de cada cliente."],
  ["116","07/12","🧾 Pagamento seller › Detalhado / PDF: para cada seller, todas as lives do mês (data, marca, plataforma, horário, horas, valor vendido e comissão) e o cálculo do valor lançado."],
@@ -5640,7 +5641,7 @@ const arLista=()=>(S.fin||[]).filter(f=>f.status==="ativo"&&f.tipo==="entrada");
     const V=(S.ar.st==="receber"?ar:S.ar.st==="recebidos"?rc:L).slice().sort((a,b)=>cliDe(a).localeCompare(cliDe(b))||String(a.vencimento||"").localeCompare(String(b.vencimento||"")));
     const meses=[...new Set(arLista().map(ymOf).filter(Boolean))].sort().reverse();const clis=[...new Set(arLista().map(cliDe))].sort((a,b)=>a.localeCompare(b));
     const porCli={};L.forEach(f=>{const k=cliDe(f);const x=porCli[k]=porCli[k]||{ar:0,rc:0};x[f.pago_em?"rc":"ar"]+=Number(f.valor)||0});
-    const rows=V.map(f=>`<tr data-act="fin" data-id="${f.id}"><td data-l="Vence">${f.pago_em?dCurta(f.pago_em):f.vencimento?dCurta(f.vencimento):"—"}<div class="s">${f.pago_em?"recebido":"vence"}</div></td><td class="m0"><div class="t">${esc(cliDe(f))} <span class="tag">${catNome(f.categoria)}</span></div><div class="s">${esc(f.descricao||"")}</div></td><td data-l="Situação">${f.pago_em?`<span class="tag o">recebido</span>`:venc(f)?`<span class="tag" style="background:#5a1717;color:#ffb4b4">vencido</span>`:`<span class="tag w">a receber</span>`}</td><td data-l="Valor" class="r"><b>${brl(f.valor)}</b></td><td data-l="">${!f.pago_em&&isSocio()?`<div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">${f.asaas_id?`<span class="tag" title="Status no Asaas">${esc(asaasSt(f.asaas_status))}</span><button class="btn sm" data-act="arLink" data-id="${f.id}">🔗 Link</button><button class="btn sm" data-act="arCanc" data-id="${f.id}" title="Cancelar no Asaas">✕</button>`:`<button class="btn sm p" data-act="arCobrar" data-id="${f.id}">🧾 Gerar cobrança</button>`}<button class="btn sm" data-act="arRec" data-id="${f.id}">✓ Recebido hoje</button></div>`:f.pago_em&&f.asaas_id?`<span class="small muted">via Asaas</span>`:""}</td></tr>`).join("");
+    const rows=V.map(f=>`<tr data-act="fin" data-id="${f.id}"><td data-l="Vence">${f.pago_em?dCurta(f.pago_em):f.vencimento?dCurta(f.vencimento):"—"}<div class="s">${f.pago_em?"recebido":"vence"}</div></td><td class="m0"><div class="t"><a href="#" data-act="arCli" data-v="${esc(cliDe(f))}" style="color:inherit;text-decoration:underline dotted" title="Ver como chegamos nesse valor">${esc(cliDe(f))}</a> <span class="tag">${catNome(f.categoria)}</span></div><div class="s">${esc(f.descricao||"")}</div></td><td data-l="Situação">${f.pago_em?`<span class="tag o">recebido</span>`:venc(f)?`<span class="tag" style="background:#5a1717;color:#ffb4b4">vencido</span>`:`<span class="tag w">a receber</span>`}</td><td data-l="Valor" class="r"><b>${brl(f.valor)}</b></td><td data-l="">${!f.pago_em&&isSocio()?`<div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">${f.asaas_id?`<span class="tag" title="Status no Asaas">${esc(asaasSt(f.asaas_status))}</span><button class="btn sm" data-act="arLink" data-id="${f.id}">🔗 Link</button><button class="btn sm" data-act="arCanc" data-id="${f.id}" title="Cancelar no Asaas">✕</button>`:`<button class="btn sm p" data-act="arCobrar" data-id="${f.id}">🧾 Gerar cobrança</button>`}<button class="btn sm" data-act="arRec" data-id="${f.id}">✓ Recebido hoje</button></div>`:f.pago_em&&f.asaas_id?`<span class="small muted">via Asaas</span>`:""}</td></tr>`).join("");
     const resumo=Object.entries(porCli).filter(([k,x])=>x.ar>0).sort((a,b)=>b[1].ar-a[1].ar).map(([k,x])=>`<button class="btn sm" data-act="arCli" data-v="${esc(k)}"><span>${esc(k)}</span>&nbsp;·&nbsp;<b>${brl(x.ar)}</b></button>`).join("");
     return subs+`<div class="tool"><select id="arMes"><option value="">Todos os meses</option>${meses.map(m=>`<option value="${m}" ${S.ar.mes===m?"selected":""}>${nomeMes(m)}</option>`).join("")}</select>
      <select id="arCli"><option value="">Todos os clientes</option>${clis.map(n=>`<option ${n===S.ar.cli?"selected":""}>${esc(n)}</option>`).join("")}</select>
@@ -5721,6 +5722,41 @@ function asaasSt(s){return ASAAS_ST[s]||("Asaas: "+(s||"gerada"))}
   const _vFin118=VIEWS.fin;VIEWS.fin=()=>{const h=_vFin118();if(S.finSub==="receber"&&isSocio()&&Date.now()-ultSync>5*60e3&&(S.fin||[]).some(f=>f.asaas_id&&!f.pago_em))setTimeout(()=>sync(true),300);return h};
 })();
 
+
+/* ===== v119 · A receber: clicar no cliente mostra o detalhe (por que chegamos no valor) ===== */
+(function(){
+  const nomeMes=m=>{const [a,b]=m.split("-");return ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"][+b-1]+"/"+a};
+  const ymOf=f=>(f.competencia||f.vencimento||"").slice(0,7);
+  const cliDe=f=>String(f.contraparte||"—").trim();
+  const soma=a=>a.reduce((t,f)=>t+(Number(f.valor)||0),0);
+  const catNome=c=>c==="fixo_cliente"?"Fixo (mensalidade)":c==="variavel_cliente"?"Comissão sobre vendas":"Outra";
+  const hj=()=>new Date().toISOString().slice(0,10);
+  function lives(cli,mes){if(!mes)return [];const [y,mm]=mes.split("-").map(Number);const a=new Date(y,mm-1,1),b=new Date(y,mm,1);const c=cli.toLowerCase();
+    return (S.jobs||[]).filter(j=>{if(j.status==="cancelado"||j.modalidade==="aluguel")return false;const d=new Date(j.inicio);if(d<a||d>=b)return false;
+      const cl=(S.clientes||[]).find(x=>x.id===j.cliente_id);return String(j.marca||"").toLowerCase()===c||(cl&&String(cl.marca||"").toLowerCase()===c)}).sort((p,q)=>new Date(p.inicio)-new Date(q.inicio))}
+  const selNome=j=>{const f=j.fechamento;let ids=f&&f.realizada&&Array.isArray(f.sellers)&&f.sellers.length?f.sellers.map(s=>s.id):j.principal_id?[j.principal_id]:[];return ids.map(id=>((S.membros||[]).find(m=>m.id===id)||{}).nome||"").filter(Boolean).map(n=>n.split(" ")[0]).join(" + ")||"—"};
+  function detalhe(){const cli=S.ar.cli;let fs=(typeof arLista==="function"?arLista():[]).filter(f=>cliDe(f).toLowerCase()===cli.toLowerCase());
+    if(S.ar.mes)fs=fs.filter(f=>ymOf(f)===S.ar.mes);if(!fs.length)return "";
+    const meses=[...new Set(fs.map(ymOf).filter(Boolean))].sort();
+    const blocos=meses.map(mes=>{const F=fs.filter(f=>ymOf(f)===mes);const LV=lives(cli,mes);let H=0,G=0,sem=0;
+      const lr=LV.map(j=>{const h=typeof hrs==="function"?hrs(j):0;H+=h;if(j.gmv==null)sem++;else G+=Number(j.gmv)||0;
+        return `<tr><td>${dCurta(j.inicio)}</td><td>L-${String(j.numero||"").padStart(4,"0")}</td><td>${esc((typeof PLAT_NOME!=="undefined"&&PLAT_NOME[platKey(j)])||j.plataforma||"—")}</td><td class="r">${nf(h,1)} h</td><td class="r">${j.gmv==null?'<span class="muted">sem resultado</span>':brl(j.gmv)}</td><td>${esc(selNome(j))}</td></tr>`}).join("");
+      const com=soma(F.filter(f=>f.categoria==="variavel_cliente")),fix=soma(F.filter(f=>f.categoria==="fixo_cliente"));
+      const conf=[];if(fix)conf.push(`Fixo do contrato: <b>${brl(fix)}</b>`);
+      if(com)conf.push(`Comissão cobrada <b>${brl(com)}</b>`+(G>0&&com/G<=.5?` = <b>${nf(com/G*100,2)}%</b> do vendido registrado no ERP (${brl(G)})`:G>0?` · <span style="color:#ffb86b">⚠ as vendas registradas no ERP (${brl(G)}) estão incompletas — a base veio da planilha do Pedro (ver “Como chegamos”)</span>`:` · sem vendas registradas no ERP para conferir`));
+      if(sem)conf.push(`<span style="color:#ffb86b">⚠ ${sem} live(s) sem resultado lançado no ERP — o valor pode ter vindo da planilha do Pedro</span>`);
+      return `<div style="margin-top:10px"><div class="t" style="font-weight:700;margin-bottom:6px">${nomeMes(mes)}</div>
+        <div class="tblw"><table class="tb"><thead><tr><th>Cobrança</th><th>Como chegamos nesse valor</th><th>Vence</th><th class="r">Valor</th><th>Situação</th></tr></thead><tbody>
+        ${F.map(f=>`<tr><td>${catNome(f.categoria)}</td><td style="white-space:normal">${esc(f.descricao||"—")}${f.obs?`<div class="s">${esc(f.obs)}</div>`:""}</td><td>${f.vencimento?dCurta(f.vencimento):"—"}</td><td class="r"><b>${brl(f.valor)}</b></td><td>${f.pago_em?`<span class="tag o">recebido ${dCurta(f.pago_em)}</span>`:f.vencimento&&f.vencimento<hj()?`<span class="tag" style="background:#5a1717;color:#ffb4b4">vencido</span>`:`<span class="tag w">a receber</span>`}</td></tr>`).join("")}
+        <tr><td colspan="3"><b>Total do mês</b></td><td class="r"><b>${brl(soma(F))}</b></td><td></td></tr></tbody></table></div>
+        ${conf.length?`<div class="small" style="margin:8px 0;line-height:1.6">${conf.join("<br>")}</div>`:""}
+        <div class="small muted" style="margin:6px 0 4px">Lives do cliente em ${nomeMes(mes)} (${LV.length}${LV.length?` · ${nf(H,1)} h · vendido ${brl(G)}`:""})</div>
+        ${LV.length?`<div class="tblw"><table class="tb"><thead><tr><th>Data</th><th>Live</th><th>Plataforma</th><th class="r">Horas</th><th class="r">Vendido</th><th>Seller</th></tr></thead><tbody>${lr}</tbody></table></div>`:'<div class="small muted">Nenhuma live desse cliente no ERP neste mês.</div>'}</div>`}).join("");
+    return `<div class="card" style="margin:10px 0;padding:14px;border:1px solid var(--line,#333);border-radius:12px">
+      <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><div class="t" style="font-size:16px;font-weight:800">📋 ${esc(cli)} · ${brl(soma(fs))}</div><div class="small muted">Por que chegamos nesse valor</div></div>
+      <div class="row" style="gap:6px"><button class="btn sm p" data-act="arDet">🧾 PDF deste cliente</button><button class="btn sm" data-act="arCli" data-v="">✕ Fechar</button></div></div>${blocos}</div>`}
+  const _vFin119=VIEWS.fin;VIEWS.fin=()=>{let h=_vFin119();if(S.finSub==="receber"&&S.ar&&S.ar.cli){const d=detalhe();if(d)h=h.replace('<div class="tblw"><table class="tb"><thead><tr><th>Data</th><th>Cliente</th>',d+'<div class="tblw"><table class="tb"><thead><tr><th>Data</th><th>Cliente</th>')}return h};
+})();
 if(!orcPreviewBoot())boot();
 </script>
 <script>
