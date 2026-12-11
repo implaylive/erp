@@ -41,7 +41,9 @@ begin
 
   -- serviço municipal cadastrado no Asaas (02496)
   begin
-    svc := public.imp_asaas_req('GET', '/fiscalInfo/services?description=02496&limit=1') -> 'data' -> 0;
+    select x into svc from jsonb_array_elements(
+             public.imp_asaas_req('GET', '/fiscalInfo/services?description=02496&limit=20') -> 'data') x
+     where x ->> 'description' like '%17.06 - Propaganda%' limit 1;
   exception when others then svc := null;
   end;
 
