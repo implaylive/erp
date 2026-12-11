@@ -2641,8 +2641,9 @@ document.addEventListener("drop",async e=>{const d=e.target.closest&&e.target.cl
 
 VIEWS.pessoa=VPessoa;
 /* ================= v13 · VERSÃO DO SISTEMA + LER CONDIÇÕES DE ARQUIVOS ================= */
-const APP_VERSAO="121";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="11/12/2026";
+const APP_VERSAO="122";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="11/12/2026";
 const NOVIDADES=[
+ ["122","11/12","📄 Nota fiscal pelo Asaas: no Financeiro › A receber, botão 🧾 Emitir NF em cada cobrança (recebida ou não). A nota vai para a Prefeitura de SP, o número e o PDF aparecem no ERP (📄 NF nº) e dá para cancelar."],
  ["121","11/12","🧾 Asaas: ao gerar cobrança o ERP pergunta o vencimento, acerta sozinho o nome do cliente (ex.: Pink → Pink Cheeks) e avisa se falta CNPJ. Novo botão 📅 Vencimento para mudar a data de um boleto já gerado (cria um novo e cancela o antigo)."],
  ["120","11/12","👤 Equipe: nova seção Administradores · acesso total — mostra quem tem acesso de sócio no ERP sem ser sócio da empresa (ex.: Diego Laure)."],
  ["119","11/12","📋 Financeiro › A receber: clique no nome do cliente para ver por que chegamos no valor — cada cobrança com a conta, as lives do mês (horas, vendido, seller), a % de comissão conferida com o ERP e PDF só daquele cliente."],
@@ -5643,7 +5644,7 @@ const arLista=()=>(S.fin||[]).filter(f=>f.status==="ativo"&&f.tipo==="entrada");
     const V=(S.ar.st==="receber"?ar:S.ar.st==="recebidos"?rc:L).slice().sort((a,b)=>cliDe(a).localeCompare(cliDe(b))||String(a.vencimento||"").localeCompare(String(b.vencimento||"")));
     const meses=[...new Set(arLista().map(ymOf).filter(Boolean))].sort().reverse();const clis=[...new Set(arLista().map(cliDe))].sort((a,b)=>a.localeCompare(b));
     const porCli={};L.forEach(f=>{const k=cliDe(f);const x=porCli[k]=porCli[k]||{ar:0,rc:0};x[f.pago_em?"rc":"ar"]+=Number(f.valor)||0});
-    const rows=V.map(f=>`<tr data-act="fin" data-id="${f.id}"><td data-l="Vence">${f.pago_em?dCurta(f.pago_em):f.vencimento?dCurta(f.vencimento):"—"}<div class="s">${f.pago_em?"recebido":"vence"}</div></td><td class="m0"><div class="t"><a href="#" data-act="arCli" data-v="${esc(cliDe(f))}" style="color:inherit;text-decoration:underline dotted" title="Ver como chegamos nesse valor">${esc(cliDe(f))}</a> <span class="tag">${catNome(f.categoria)}</span></div><div class="s">${esc(f.descricao||"")}</div></td><td data-l="Situação">${f.pago_em?`<span class="tag o">recebido</span>`:venc(f)?`<span class="tag" style="background:#5a1717;color:#ffb4b4">vencido</span>`:`<span class="tag w">a receber</span>`}</td><td data-l="Valor" class="r"><b>${brl(f.valor)}</b></td><td data-l="">${!f.pago_em&&isSocio()?`<div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">${f.asaas_id?`<span class="tag" title="Status no Asaas">${esc(asaasSt(f.asaas_status))}</span><button class="btn sm" data-act="arLink" data-id="${f.id}">🔗 Link</button><button class="btn sm" data-act="arVenc" data-id="${f.id}" title="Gera boleto novo com outra data e cancela o antigo">📅 Vencimento</button><button class="btn sm" data-act="arCanc" data-id="${f.id}" title="Cancelar no Asaas">✕</button>`:`<button class="btn sm p" data-act="arCobrar" data-id="${f.id}">🧾 Gerar cobrança</button>`}<button class="btn sm" data-act="arRec" data-id="${f.id}">✓ Recebido hoje</button></div>`:f.pago_em&&f.asaas_id?`<span class="small muted">via Asaas</span>`:""}</td></tr>`).join("");
+    const rows=V.map(f=>`<tr data-act="fin" data-id="${f.id}"><td data-l="Vence">${f.pago_em?dCurta(f.pago_em):f.vencimento?dCurta(f.vencimento):"—"}<div class="s">${f.pago_em?"recebido":"vence"}</div></td><td class="m0"><div class="t"><a href="#" data-act="arCli" data-v="${esc(cliDe(f))}" style="color:inherit;text-decoration:underline dotted" title="Ver como chegamos nesse valor">${esc(cliDe(f))}</a> <span class="tag">${catNome(f.categoria)}</span></div><div class="s">${esc(f.descricao||"")}</div></td><td data-l="Situação">${f.pago_em?`<span class="tag o">recebido</span>`:venc(f)?`<span class="tag" style="background:#5a1717;color:#ffb4b4">vencido</span>`:`<span class="tag w">a receber</span>`}</td><td data-l="Valor" class="r"><b>${brl(f.valor)}</b></td><td data-l="">${isSocio()&&typeof nfCell==="function"?nfCell(f):""}${!f.pago_em&&isSocio()?`<div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">${f.asaas_id?`<span class="tag" title="Status no Asaas">${esc(asaasSt(f.asaas_status))}</span><button class="btn sm" data-act="arLink" data-id="${f.id}">🔗 Link</button><button class="btn sm" data-act="arVenc" data-id="${f.id}" title="Gera boleto novo com outra data e cancela o antigo">📅 Vencimento</button><button class="btn sm" data-act="arCanc" data-id="${f.id}" title="Cancelar no Asaas">✕</button>`:`<button class="btn sm p" data-act="arCobrar" data-id="${f.id}">🧾 Gerar cobrança</button>`}<button class="btn sm" data-act="arRec" data-id="${f.id}">✓ Recebido hoje</button></div>`:f.pago_em&&f.asaas_id?`<span class="small muted">via Asaas</span>`:""}</td></tr>`).join("");
     const resumo=Object.entries(porCli).filter(([k,x])=>x.ar>0).sort((a,b)=>b[1].ar-a[1].ar).map(([k,x])=>`<button class="btn sm" data-act="arCli" data-v="${esc(k)}"><span>${esc(k)}</span>&nbsp;·&nbsp;<b>${brl(x.ar)}</b></button>`).join("");
     return subs+`<div class="tool"><select id="arMes"><option value="">Todos os meses</option>${meses.map(m=>`<option value="${m}" ${S.ar.mes===m?"selected":""}>${nomeMes(m)}</option>`).join("")}</select>
      <select id="arCli"><option value="">Todos os clientes</option>${clis.map(n=>`<option ${n===S.ar.cli?"selected":""}>${esc(n)}</option>`).join("")}</select>
@@ -5772,6 +5773,36 @@ function asaasSt(s){return ASAAS_ST[s]||("Asaas: "+(s||"gerada"))}
       <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><div class="t" style="font-size:16px;font-weight:800">📋 ${esc(cli)} · ${brl(soma(fs))}</div><div class="small muted">Por que chegamos nesse valor</div></div>
       <div class="row" style="gap:6px"><button class="btn sm p" data-act="arDet">🧾 PDF deste cliente</button><button class="btn sm" data-act="arCli" data-v="">✕ Fechar</button></div></div>${blocos}</div>`}
   const _vFin119=VIEWS.fin;VIEWS.fin=()=>{let h=_vFin119();if(S.finSub==="receber"&&S.ar&&S.ar.cli){const d=detalhe();if(d)h=h.replace('<div class="tblw"><table class="tb"><thead><tr><th>Data</th><th>Cliente</th>',d+'<div class="tblw"><table class="tb"><thead><tr><th>Data</th><th>Cliente</th>')}return h};
+})();
+
+/* ===== v122 · Nota fiscal (NFS-e) pelo Asaas no A receber ===== */
+const NF_ST={SCHEDULED:"NF: agendada",SYNCHRONIZED:"NF: enviada à Prefeitura",AUTHORIZATION_PENDING:"NF: aguardando Prefeitura",PROCESSING_CANCELLATION:"NF: cancelando",CANCELLATION_DENIED:"NF: cancelamento negado"};
+function nfCell(f){if(!f.nf_id||f.nf_status==="CANCELED")return `<div style="margin-bottom:4px;text-align:right"><button class="btn sm" data-act="nfEmit" data-id="${f.id}" title="Emite a nota fiscal de serviço pelo Asaas">🧾 Emitir NF</button></div>`;
+  if(f.nf_status==="AUTHORIZED")return `<div style="margin-bottom:4px;text-align:right"><button class="btn sm" data-act="nfPdf" data-id="${f.id}">📄 NF ${esc(f.nf_numero||"")}</button> <button class="btn sm" data-act="nfCanc" data-id="${f.id}" title="Cancelar a nota fiscal">✕</button></div>`;
+  if(f.nf_status==="ERROR")return `<div style="margin-bottom:4px;text-align:right"><span class="tag" style="background:#5a1717;color:#ffb4b4" title="${esc(f.nf_erro||"")}">NF: erro</span> <button class="btn sm" data-act="nfEmit" data-id="${f.id}">🧾 Tentar de novo</button></div>`;
+  return `<div style="margin-bottom:4px;text-align:right"><span class="tag w">${esc(NF_ST[f.nf_status]||"NF: processando")}</span></div>`}
+(function(){
+  const errMsg=e=>{const m=(e&&e.message)||String(e||"");return /imp_asaas_nf/i.test(m)&&/exist/i.test(m)?"A nota fiscal ainda não foi instalada no Supabase (rodar implay_asaas_nf.sql).":m.replace(/^.*?Asaas respondeu/,"Asaas respondeu")};
+  let ult=0;
+  async function sync(sil){ult=Date.now();const {data,error}=await db.rpc("imp_asaas_nf_sync");if(error){if(!sil)toast(errMsg(error),true);return}if(data>0){toast(`📄 ${data} nota(s) fiscal(is) emitida(s)`);refresh()}else if(!sil)refresh()}
+  document.addEventListener("click",async e=>{const a=e.target.closest&&e.target.closest("[data-act]");if(!a)return;const act=a.dataset.act;if(!["nfEmit","nfPdf","nfCanc"].includes(act))return;e.preventDefault();e.stopImmediatePropagation();
+    const f=(S.fin||[]).find(x=>x.id===a.dataset.id);if(!f)return;
+    if(act==="nfPdf"){if(!f.nf_url)return toast("O PDF ainda não está pronto — tente em alguns minutos",true);window.open(f.nf_url,"_blank");return}
+    if(act==="nfCanc"){if(!confirm(`Cancelar a nota fiscal ${f.nf_numero||""} de ${f.contraparte} (${brl(f.valor)})?\nO cancelamento vai para a Prefeitura e não pode ser desfeito.`))return;
+      const {error}=await db.rpc("imp_asaas_nf_cancelar",{p_fin:f.id});if(error)return toast(errMsg(error),true);toast("Cancelamento enviado à Prefeitura");return refresh()}
+    const n=x=>String(x||"").trim().toLowerCase();const c=(S.clientes||[]).find(c=>n(c.marca)===n(f.contraparte)||n(c.empresa)===n(f.contraparte));
+    if(!f.asaas_id){if(!c)return toast(`Não achei "${f.contraparte}" em Clientes. Abra a cobrança e use o nome igual ao da marca cadastrada.`,true);
+      if(!c.asaas_id&&![11,14].includes(String(c.cnpj||"").replace(/\D/g,"").length))return toast(`Falta o CNPJ de ${c.marca}: preencha em Clientes e tente de novo.`,true)}
+    const mesN=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];const ym=(f.competencia||f.vencimento||"").slice(0,7);
+    const ref=ym?` – ${mesN[+ym.slice(5,7)-1]}/${ym.slice(0,4)}`:"";
+    const base=(f.categoria==="fixo_cliente"?"Serviços de live commerce: operação, apresentação e promoção de vendas em transmissões ao vivo (mensalidade)":f.categoria==="variavel_cliente"?"Serviços de live commerce: comissão sobre vendas realizadas nas transmissões ao vivo":"Serviços de live commerce")+ref;
+    const desc=prompt(`Emitir nota fiscal · ${f.contraparte} · ${brl(f.valor)}\nISS 5% · código 02496 · emitida hoje.\n\nDescrição que vai na nota (pode editar):`,base);
+    if(desc===null)return;a.disabled=true;a.textContent="Emitindo…";
+    const {data,error}=await db.rpc("imp_asaas_nf",{p_fin:f.id,p_desc:desc.slice(0,2000),p_obs:null});
+    if(error){a.disabled=false;a.textContent="🧾 Emitir NF";return toast(errMsg(error),true)}
+    toast(data&&data.status==="AUTHORIZED"?`✅ Nota fiscal ${data.numero||""} emitida`:"✅ Nota enviada — a Prefeitura costuma autorizar em alguns minutos");
+    await refresh();setTimeout(()=>sync(true),60e3)},true);
+  const _vFin122=VIEWS.fin;VIEWS.fin=()=>{const h=_vFin122();if(S.finSub==="receber"&&isSocio()&&Date.now()-ult>3*60e3&&(S.fin||[]).some(f=>f.nf_id&&!["AUTHORIZED","CANCELED","ERROR"].includes(f.nf_status)))setTimeout(()=>sync(true),400);return h};
 })();
 if(!orcPreviewBoot())boot();
 </script>
