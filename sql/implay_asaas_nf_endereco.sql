@@ -72,8 +72,10 @@ begin
     'value',              round(f.valor::numeric, 2),
     'deductions',         0,
     'effectiveDate',      to_char(current_date, 'YYYY-MM-DD'),
-    'taxes', jsonb_build_object('retainIss', false, 'iss', 5, 'pis', 0.65, 'cofins', 3,
-                                'csll', 0, 'inss', 0, 'ir', 0));
+    'taxes', jsonb_build_object('retainIss', false, 'iss', 5,
+                                'pisCofinsTaxStatus', 'STANDARD_TAXABLE_OPERATION',
+                                'operationPis', 0.65, 'operationCofins', 3,
+                                'pis', 0, 'cofins', 0, 'csll', 0, 'inss', 0, 'ir', 0));
   if svc is not null and svc ->> 'id' is not null then
     body := body || jsonb_build_object('municipalServiceId', svc ->> 'id',
                                        'municipalServiceName', coalesce(svc ->> 'description', 'Propaganda e publicidade'));
