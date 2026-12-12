@@ -36,7 +36,7 @@ begin
       array[extensions.http_header('access_token', k),
             extensions.http_header('User-Agent', 'IMPlay-ERP/1.0')],
       'application/json',
-      case when p_body is null then null else p_body::text end
+      case when p_body is not null then p_body::text when upper(p_method) in ('POST','PUT') then '{}' else null end
     )::extensions.http_request);
   if r.status >= 300 then
     raise exception 'Asaas respondeu %: %', r.status, left(coalesce(r.content, ''), 300);
