@@ -2641,8 +2641,9 @@ document.addEventListener("drop",async e=>{const d=e.target.closest&&e.target.cl
 
 VIEWS.pessoa=VPessoa;
 /* ================= v13 · VERSÃO DO SISTEMA + LER CONDIÇÕES DE ARQUIVOS ================= */
-const APP_VERSAO="123";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="11/12/2026";
+const APP_VERSAO="124";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="11/12/2026";
 const NOVIDADES=[
+ ["124","12/12","📄 NF: corrigido erro da Prefeitura de SP com caracteres especiais na descrição. \"Tentar de novo\" cancela a nota com erro e emite outra."],
  ["123","12/12","📄 NF: botão 🔄 ao lado de \"NF: enviada à Prefeitura\" para conferir se já foi autorizada (o ERP também confere sozinho a cada 15 min). Endereço do cliente vai junto para o Asaas."],
  ["122","11/12","📄 Nota fiscal pelo Asaas: no Financeiro › A receber, botão 🧾 Emitir NF em cada cobrança (recebida ou não). A nota vai para a Prefeitura de SP, o número e o PDF aparecem no ERP (📄 NF nº) e dá para cancelar."],
  ["121","11/12","🧾 Asaas: ao gerar cobrança o ERP pergunta o vencimento, acerta sozinho o nome do cliente (ex.: Pink → Pink Cheeks) e avisa se falta CNPJ. Novo botão 📅 Vencimento para mudar a data de um boleto já gerado (cria um novo e cancela o antigo)."],
@@ -5796,7 +5797,7 @@ function nfCell(f){if(!f.nf_id||f.nf_status==="CANCELED")return `<div style="mar
     if(!f.asaas_id){if(!c)return toast(`Não achei "${f.contraparte}" em Clientes. Abra a cobrança e use o nome igual ao da marca cadastrada.`,true);
       if(!c.asaas_id&&![11,14].includes(String(c.cnpj||"").replace(/\D/g,"").length))return toast(`Falta o CNPJ de ${c.marca}: preencha em Clientes e tente de novo.`,true)}
     const mesN=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];const ym=(f.competencia||f.vencimento||"").slice(0,7);
-    const ref=ym?` – ${mesN[+ym.slice(5,7)-1]}/${ym.slice(0,4)}`:"";
+    const ref=ym?` - ${mesN[+ym.slice(5,7)-1]}/${ym.slice(0,4)}`:"";
     const base=(f.categoria==="fixo_cliente"?"Serviços de live commerce: operação, apresentação e promoção de vendas em transmissões ao vivo (mensalidade)":f.categoria==="variavel_cliente"?"Serviços de live commerce: comissão sobre vendas realizadas nas transmissões ao vivo":"Serviços de live commerce")+ref;
     const desc=prompt(`Emitir nota fiscal · ${f.contraparte} · ${brl(f.valor)}\nISS 5% · código 02496 · emitida hoje.\n\nDescrição que vai na nota (pode editar):`,base);
     if(desc===null)return;a.disabled=true;a.textContent="Emitindo…";

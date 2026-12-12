@@ -56,7 +56,17 @@ begin
   end if;
   if coalesce(f.valor, 0) <= 0 then raise exception 'Valor inválido para nota fiscal.'; end if;
 
+  -- nota anterior com erro: cancela no Asaas antes de criar outra
+  if f.nf_id is not null and f.nf_status = 'ERROR' then
+    begin perform public.imp_asaas_req('POST', '/invoices/' || f.nf_id || '/cancel'); exception when others then null; end;
+  end if;
+
   perform public.imp_asaas_endereco(f.contraparte);
+
+  -- a Prefeitura de SP só aceita caracteres Latin-1 (sem travessão, aspas curvas, emoji)
+  p_desc := regexp_replace(translate(coalesce(nullif(trim(p_desc), ''), f.descricao, 'Servicos de live commerce'),
+                                     '–—“”‘’•…', '--""''''-.'), '[^ -ÿ]', ' ', 'g');
+  p_desc := trim(regexp_replace(p_desc, '\s+', ' ', 'g'));
 
   begin
     select x into svc from jsonb_array_elements(
