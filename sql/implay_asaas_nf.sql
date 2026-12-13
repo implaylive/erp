@@ -57,7 +57,10 @@ begin
     'taxes', jsonb_build_object('retainIss', false, 'iss', 5,
                                 'pisCofinsTaxStatus', 'STANDARD_TAXABLE_OPERATION',
                                 'operationPis', 0.65, 'operationCofins', 3,
-                                'pis', 0, 'cofins', 0, 'csll', 0, 'inss', 0, 'ir', 0));
+                                'pis', 0, 'cofins', 0, 'csll', 0, 'inss', 0, 'ir', 0,
+                                -- IBS/CBS (reforma tributária) — conforme nota-modelo da contabilidade
+                                'nbsCode', '1.1406.19.00', 'taxSituationCode', '000',
+                                'taxClassificationCode', '000001', 'operationIndicatorCode', '100301'));
   if svc is not null and svc ->> 'id' is not null then
     body := body || jsonb_build_object('municipalServiceId', svc ->> 'id',
                                        'municipalServiceName', coalesce(svc ->> 'description', 'Propaganda e publicidade'));
