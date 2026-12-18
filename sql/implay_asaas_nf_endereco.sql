@@ -85,7 +85,9 @@ begin
     'taxes', jsonb_build_object('retainIss', false, 'iss', 5,
                                 'pisCofinsTaxStatus', 'STANDARD_TAXABLE_OPERATION',
                                 'operationPis', 0.65, 'operationCofins', 3,
-                                'pis', 0, 'cofins', 0, 'csll', 0, 'inss', 0, 'ir', 0,
+                                'pis', 0, 'cofins', 0, 'csll', 0, 'inss', 0,
+                                -- IRRF retido 1,5% (contabilidade, dez/2026); abaixo de R$ 10 de IR não retém
+                                'ir', case when f.valor * 0.015 >= 10 then 1.5 else 0 end,
                                 -- IBS/CBS (reforma tributária) — conforme nota-modelo da contabilidade
                                 'nbsCode', '1.1406.19.00', 'taxSituationCode', '000',
                                 'taxClassificationCode', '000001', 'operationIndicatorCode', '100301'));

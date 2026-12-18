@@ -2641,8 +2641,9 @@ document.addEventListener("drop",async e=>{const d=e.target.closest&&e.target.cl
 
 VIEWS.pessoa=VPessoa;
 /* ================= v13 · VERSÃO DO SISTEMA + LER CONDIÇÕES DE ARQUIVOS ================= */
-const APP_VERSAO="124";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="11/12/2026";
+const APP_VERSAO="125";const APP_HOST=(location.host+location.pathname).replace(/[^/]*$/,"");const APP_DATA="18/12/2026";
 const NOVIDADES=[
+ ["125","18/12","📄 NF: retenção de 1,5% de IR (IRRF) nas notas, como pediu a contabilidade. Notas com IR abaixo de R$ 10 saem sem retenção."],
  ["124","12/12","📄 NF: corrigido erro da Prefeitura de SP com caracteres especiais na descrição. \"Tentar de novo\" cancela a nota com erro e emite outra."],
  ["123","12/12","📄 NF: botão 🔄 ao lado de \"NF: enviada à Prefeitura\" para conferir se já foi autorizada (o ERP também confere sozinho a cada 15 min). Endereço do cliente vai junto para o Asaas."],
  ["122","11/12","📄 Nota fiscal pelo Asaas: no Financeiro › A receber, botão 🧾 Emitir NF em cada cobrança (recebida ou não). A nota vai para a Prefeitura de SP, o número e o PDF aparecem no ERP (📄 NF nº) e dá para cancelar."],
